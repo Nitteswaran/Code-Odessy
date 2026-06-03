@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ex 64 — Live Scoreboard</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      background: #0d0d0d;
+      font-family: 'Segoe UI', sans-serif;
+      color: #f0f0f0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 2rem;
+    }
+
+    h1 { font-size: 1.8rem; margin-bottom: 2rem; color: #fff; letter-spacing: 0.08em; }
+
+    .scoreboard {
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+      width: 100%;
+      max-width: 700px;
+    }
+
+    .team-panel {
+      flex: 1;
+      background: #1a1a1a;
+      border-radius: 16px;
+      padding: 1.5rem;
+      text-align: center;
+      border: 2px solid transparent;
+      transition: border-color 0.4s, background 0.4s;
+    }
+
+    .team-panel.leading {
+      border-color: #4ade80;
+      background: #0f2a1a;
+    }
+
+    .team-name {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #aaa;
+      margin-bottom: 0.5rem;
+    }
+
+    .team-name[contenteditable="true"]:focus {
+      outline: 1px dashed #4ade80;
+      border-radius: 4px;
+    }
+
+    .score {
+      font-size: 5rem;
+      font-weight: 900;
+      color: #fff;
+      line-height: 1;
+      margin: 0.4rem 0;
+    }
+
+    .team-panel.leading .score { color: #4ade80; }
+
+    .btn-row {
+      display: flex;
+      gap: 0.5rem;
+      justify-content: center;
+      margin-top: 0.8rem;
+    }
+
+    .score-btn {
+      width: 48px;
+      height: 48px;
+      border: none;
+      border-radius: 50%;
+      font-size: 1.3rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+
+    .score-btn:hover { transform: scale(1.15); }
+    .score-btn:active { transform: scale(0.95); }
+    .plus-btn { background: #4ade80; color: #000; }
+    .minus-btn { background: #f87171; color: #000; }
+
+    .middle {
+      text-align: center;
+      min-width: 80px;
+    }
+
+    #diff-display {
+      font-size: 2rem;
+      font-weight: 900;
+      color: #facc15;
+    }
+
+    #diff-label { font-size: 0.75rem; color: #666; margin-top: 0.3rem; }
+
+    #reset-btn {
+      margin-top: 0.8rem;
+      padding: 0.4rem 0.9rem;
+      border: 1px solid #444;
+      background: transparent;
+      color: #aaa;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      transition: color 0.2s, border-color 0.2s;
+    }
+
+    #reset-btn:hover { color: #f87171; border-color: #f87171; }
+
+    .history-section {
+      width: 100%;
+      max-width: 700px;
+      margin-top: 2.5rem;
+    }
+
+    .history-section h2 {
+      font-size: 0.9rem;
+      color: #555;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 0.8rem;
+    }
+
+    #history-log {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    #history-log li {
+      background: #1a1a1a;
+      border-radius: 8px;
+      padding: 0.5rem 1rem;
+      font-size: 0.85rem;
+      color: #bbb;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    #history-log li.plus-event { border-left: 3px solid #4ade80; }
+    #history-log li.minus-event { border-left: 3px solid #f87171; }
+  </style>
+</head>
+<body>
+
+  <h1>🏆 Live Scoreboard</h1>
+
+  <div class="scoreboard">
+    <div class="team-panel" id="team-a-panel">
+      <div class="team-name" id="name-a" contenteditable="true">Team Alpha</div>
+      <div class="score" id="score-a">0</div>
+      <div class="btn-row">
+        <button class="score-btn plus-btn" id="plus-a">+1</button>
+        <button class="score-btn minus-btn" id="minus-a">−1</button>
+      </div>
+    </div>
+
+    <div class="middle">
+      <div id="diff-display">0</div>
+      <div id="diff-label">point diff</div>
+      <button id="reset-btn">Reset</button>
+    </div>
+
+    <div class="team-panel" id="team-b-panel">
+      <div class="team-name" id="name-b" contenteditable="true">Team Bravo</div>
+      <div class="score" id="score-b">0</div>
+      <div class="btn-row">
+        <button class="score-btn plus-btn" id="plus-b">+1</button>
+        <button class="score-btn minus-btn" id="minus-b">−1</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="history-section">
+    <h2>Score History</h2>
+    <ul id="history-log"></ul>
+  </div>
+
+  <script>
+    // ═══════════════════════════════════════════════════════
+    // 🎯 EXERCISE 64: The Live Scoreboard
+    // MODULE: DOM Playground | TOPIC: State Management + Dynamic Lists
+    // ═══════════════════════════════════════════════════════
+    //
+    // 📖 THE STORY:
+    // Game night! Two teams are locked in fierce competition.
+    // You need a live scoreboard that tracks points, shows who's winning
+    // with a green highlight, calculates the point difference,
+    // and keeps a full history log at the bottom.
+    //
+    // 🎯 YOUR MISSION:
+    // 1) Wire +1 and -1 buttons for each team
+    // 2) Update score display; don't let scores go below 0
+    // 3) Highlight the leading team's panel in green
+    // 4) Show point difference in the middle
+    // 5) Log every score change to a history list with team name + new score
+    // 6) Reset button clears all scores (not names)
+    //
+    // 💡 HINT: contenteditable="true" lets users edit team names inline
+    //
+    // ────────────────────────────────────────────────────
+    // ✏️  YOUR CODE BELOW:
+    // ────────────────────────────────────────────────────
+
+
+
+
+    // ═══════════════════════════════════════════════════════
+    // 📖 ANSWER — Only peek after you've genuinely tried!
+    //
+    //
+    //
+    //
+    //
+    //
+    // ────────────────────────────────────────────────────
+
+    let scores = { a: 0, b: 0 };
+
+    const scoreAEl  = document.getElementById('score-a');
+    const scoreBEl  = document.getElementById('score-b');
+    const panelA    = document.getElementById('team-a-panel');
+    const panelB    = document.getElementById('team-b-panel');
+    const nameA     = document.getElementById('name-a');
+    const nameB     = document.getElementById('name-b');
+    const diffEl    = document.getElementById('diff-display');
+    const historyEl = document.getElementById('history-log');
+
+    function updateDisplay() {
+      scoreAEl.textContent = scores.a;
+      scoreBEl.textContent = scores.b;
+
+      const diff = Math.abs(scores.a - scores.b);
+      diffEl.textContent = diff;
+
+      panelA.classList.toggle('leading', scores.a > scores.b);
+      panelB.classList.toggle('leading', scores.b > scores.a);
+    }
+
+    function logEvent(team, delta, newScore) {
+      const teamName = team === 'a' ? nameA.textContent : nameB.textContent;
+      const li = document.createElement('li');
+      li.className = delta > 0 ? 'plus-event' : 'minus-event';
+      li.innerHTML = `
+        <span>${teamName}</span>
+        <span>${delta > 0 ? '+1 →' : '−1 →'} <strong>${newScore}</strong></span>
+      `;
+      historyEl.prepend(li); // newest at top
+    }
+
+    function changeScore(team, delta) {
+      const newScore = Math.max(0, scores[team] + delta);
+      if (newScore === scores[team]) return; // no change (already at 0)
+      scores[team] = newScore;
+      logEvent(team, delta, newScore);
+      updateDisplay();
+    }
+
+    document.getElementById('plus-a').addEventListener('click',  () => changeScore('a', +1));
+    document.getElementById('minus-a').addEventListener('click', () => changeScore('a', -1));
+    document.getElementById('plus-b').addEventListener('click',  () => changeScore('b', +1));
+    document.getElementById('minus-b').addEventListener('click', () => changeScore('b', -1));
+
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      scores = { a: 0, b: 0 };
+      historyEl.innerHTML = '';
+      updateDisplay();
+    });
+
+    updateDisplay();
+
+    // ═══════════════════════════════════════════════════════
+    //
+    // 📝 WHAT YOU LEARNED:
+    // ✅ State object — keeping scores.a and scores.b in one object makes resets easy
+    // ✅ contenteditable — a simple trick to make any element an inline editor
+    // ✅ prepend() — adds to the top of a list (vs append which adds to bottom)
+    //
+    // 🔗 BUILDS ON: Exercise 63 — state updates reflected in multiple DOM elements
+    // 🚀 NEXT: Exercise 65 — The Secret Revealer
+  </script>
+</body>
+</html>

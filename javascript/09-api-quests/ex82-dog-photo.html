@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ex 82 — Dog Photo Feed</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      background: #fef9f0;
+      font-family: 'Segoe UI', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+    }
+    h1 { font-size: 2rem; color: #1e293b; margin-bottom: 0.3rem; }
+    .subtitle { color: #64748b; font-size: 0.9rem; margin-bottom: 1.5rem; }
+
+    .main-photo-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 600px;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+      background: #e2e8f0;
+      min-height: 380px;
+      margin-bottom: 1rem;
+    }
+
+    #main-photo {
+      width: 100%;
+      height: 380px;
+      object-fit: cover;
+      display: block;
+      opacity: 0;
+      transition: opacity 0.4s;
+    }
+    #main-photo.loaded { opacity: 1; }
+
+    .skeleton {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+    }
+    @keyframes shimmer { to { background-position: -200% 0; } }
+    .skeleton.hidden { display: none; }
+
+    #breed-badge {
+      position: absolute;
+      bottom: 1rem; left: 1rem;
+      background: rgba(0,0,0,0.7);
+      color: white;
+      padding: 0.4rem 1rem;
+      border-radius: 50px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-transform: capitalize;
+    }
+
+    button {
+      padding: 0.85rem 2rem;
+      border: none;
+      border-radius: 50px;
+      background: #f59e0b;
+      color: white;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.15s;
+      margin-bottom: 2rem;
+    }
+    button:hover:not(:disabled) { background: #d97706; transform: translateY(-2px); }
+    button:disabled { background: #d1d5db; cursor: not-allowed; }
+
+    .gallery-title { color: #64748b; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.7rem; align-self: flex-start; max-width: 600px; width: 100%; }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+      width: 100%;
+      max-width: 600px;
+    }
+
+    .gallery-item {
+      aspect-ratio: 1;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #e2e8f0;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    .gallery-item:hover { transform: scale(1.03); }
+    .gallery-item img { width: 100%; height: 100%; object-fit: cover; }
+
+    .error { color: #ef4444; padding: 2rem; text-align: center; }
+  </style>
+</head>
+<body>
+  <h1>🐕 Dog Photo Feed</h1>
+  <p class="subtitle">Random dogs from the Dog CEO API. Woof!</p>
+
+  <div class="main-photo-wrap">
+    <div class="skeleton" id="skeleton"></div>
+    <img id="main-photo" src="" alt="Dog">
+    <div id="breed-badge">Loading...</div>
+  </div>
+
+  <button id="new-dog-btn">🐕 New Dog</button>
+
+  <div class="gallery-title">Recent Gallery (last 6)</div>
+  <div class="gallery" id="gallery"></div>
+
+  <script>
+    // ═══════════════════════════════════════════════════════
+    // 🎯 EXERCISE 82: The Dog Photo Feed
+    // MODULE: API Quests | TOPIC: Image Loading + Gallery Building
+    // ═══════════════════════════════════════════════════════
+    //
+    // API: https://dog.ceo/api/breeds/image/random
+    // Returns: { status: "success", message: "https://.../<breed>/..." }
+    // Breed is encoded in the image URL path!
+    //
+    // 📖 THE STORY:
+    // Forget social media — the only feed worth scrolling is one
+    // full of dogs. Fetch random dog photos, extract the breed from
+    // the URL, show a skeleton loading state, and build a gallery
+    // of recent pups. Who's a good API? You are!
+    //
+    // 💡 HINT: Extract breed from URL with .split('/') — look for "breeds" in the path
+
+    const API_URL = 'https://dog.ceo/api/breeds/image/random';
+
+    let gallery = [];
+
+    const mainPhoto  = document.getElementById('main-photo');
+    const skeleton   = document.getElementById('skeleton');
+    const breedBadge = document.getElementById('breed-badge');
+    const newDogBtn  = document.getElementById('new-dog-btn');
+    const galleryEl  = document.getElementById('gallery');
+
+    function extractBreed(url) {
+      // URL format: https://images.dog.ceo/breeds/labrador/xyz.jpg
+      const parts = url.split('/');
+      const breedsIndex = parts.indexOf('breeds');
+      if (breedsIndex === -1) return 'Unknown';
+      const breedPart = parts[breedsIndex + 1] || 'unknown';
+      return breedPart.replace('-', ' ').split(' ').map(w =>
+        w.charAt(0).toUpperCase() + w.slice(1)
+      ).join(' ');
+    }
+
+    function updateGallery() {
+      galleryEl.innerHTML = '';
+      gallery.forEach(url => {
+        const div = document.createElement('div');
+        div.className = 'gallery-item';
+        const img = document.createElement('img');
+        img.src = url;
+        img.alt = extractBreed(url);
+        img.addEventListener('click', () => showPhoto(url));
+        div.appendChild(img);
+        galleryEl.appendChild(div);
+      });
+    }
+
+    function showPhoto(url) {
+      skeleton.classList.remove('hidden');
+      mainPhoto.classList.remove('loaded');
+      breedBadge.textContent = '...';
+
+      const img = new Image();
+      img.onload = () => {
+        mainPhoto.src = url;
+        mainPhoto.classList.add('loaded');
+        skeleton.classList.add('hidden');
+        breedBadge.textContent = extractBreed(url);
+      };
+      img.src = url;
+    }
+
+    async function fetchDog() {
+      newDogBtn.disabled = true;
+      newDogBtn.textContent = 'Fetching...';
+      skeleton.classList.remove('hidden');
+      mainPhoto.classList.remove('loaded');
+
+      try {
+        const res = await fetch(API_URL);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        if (data.status !== 'success') throw new Error('API returned error');
+
+        const url = data.message;
+        showPhoto(url);
+
+        gallery.unshift(url);
+        if (gallery.length > 6) gallery.pop();
+        updateGallery();
+      } catch (err) {
+        skeleton.classList.add('hidden');
+        breedBadge.textContent = 'Error';
+        mainPhoto.insertAdjacentHTML('afterend', `<p class="error">❌ ${err.message}</p>`);
+      } finally {
+        newDogBtn.disabled = false;
+        newDogBtn.textContent = '🐕 New Dog';
+      }
+    }
+
+    newDogBtn.addEventListener('click', fetchDog);
+    fetchDog(); // load one on start
+  </script>
+</body>
+</html>

@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ex 70 — Type Speed Test</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      background: #0f0f1a;
+      font-family: 'Courier New', monospace;
+      color: #e0e0e0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+
+    h1 { font-size: 1.8rem; color: #7ee8a2; margin-bottom: 0.3rem; letter-spacing: 0.05em; }
+    .subtitle { color: #555; font-size: 0.85rem; margin-bottom: 2rem; }
+
+    .timer-row {
+      display: flex;
+      gap: 2rem;
+      margin-bottom: 1.5rem;
+      text-align: center;
+    }
+
+    .stat { background: #1a1a2e; border-radius: 10px; padding: 0.7rem 1.5rem; }
+    .stat-val { font-size: 1.6rem; font-weight: 700; color: #7ee8a2; }
+    .stat-lbl { font-size: 0.7rem; color: #555; text-transform: uppercase; }
+
+    #quote-display {
+      max-width: 680px;
+      width: 100%;
+      background: #1a1a2e;
+      border-radius: 14px;
+      padding: 1.5rem 2rem;
+      font-size: 1.2rem;
+      line-height: 2;
+      letter-spacing: 0.03em;
+      margin-bottom: 1rem;
+      min-height: 100px;
+    }
+
+    .char { display: inline; position: relative; }
+    .char.correct { color: #7ee8a2; }
+    .char.wrong   { color: #ff6b6b; background: rgba(255,107,107,0.2); border-radius: 2px; }
+    .char.cursor  {
+      border-bottom: 2px solid #7ee8a2;
+      animation: blink 0.8s infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { border-color: #7ee8a2; }
+      50% { border-color: transparent; }
+    }
+
+    #type-input {
+      max-width: 680px;
+      width: 100%;
+      background: #1a1a2e;
+      border: 2px solid #333;
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+      font-size: 1rem;
+      color: #e0e0e0;
+      font-family: 'Courier New', monospace;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    #type-input:focus { border-color: #7ee8a2; }
+    #type-input:disabled { opacity: 0.5; }
+
+    .actions {
+      display: flex;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    button {
+      padding: 0.7rem 1.6rem;
+      border: none;
+      border-radius: 50px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+
+    button:hover { transform: translateY(-2px); }
+    #new-test-btn { background: #7ee8a2; color: #0f0f1a; }
+    #reset-btn { background: #333; color: #aaa; }
+
+    #results-panel {
+      display: none;
+      max-width: 680px;
+      width: 100%;
+      background: #1a1a2e;
+      border: 1px solid #7ee8a2;
+      border-radius: 14px;
+      padding: 2rem;
+      text-align: center;
+      margin-top: 1rem;
+    }
+
+    #results-panel h2 { color: #7ee8a2; margin-bottom: 1rem; }
+    .result-grid { display: flex; gap: 1.5rem; justify-content: center; flex-wrap: wrap; }
+
+    .result-item {
+      background: #0f0f1a;
+      border-radius: 10px;
+      padding: 0.8rem 1.5rem;
+    }
+
+    .result-val { font-size: 2rem; font-weight: 900; color: #7ee8a2; }
+    .result-lbl { font-size: 0.75rem; color: #555; text-transform: uppercase; }
+
+    #high-score-msg { margin-top: 1rem; color: #facc15; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+
+  <h1>⌨️ Type Speed Test</h1>
+  <p class="subtitle">First keypress starts the timer. Type the quote exactly.</p>
+
+  <div class="timer-row">
+    <div class="stat">
+      <div class="stat-val" id="timer-display">0.0s</div>
+      <div class="stat-lbl">Time</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" id="wpm-display">—</div>
+      <div class="stat-lbl">WPM (live)</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" id="acc-display">—</div>
+      <div class="stat-lbl">Accuracy</div>
+    </div>
+  </div>
+
+  <div id="quote-display"></div>
+  <input type="text" id="type-input" placeholder="Start typing here..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+
+  <div class="actions">
+    <button id="new-test-btn">New Quote</button>
+    <button id="reset-btn">Reset</button>
+  </div>
+
+  <div id="results-panel">
+    <h2>🎉 Test Complete!</h2>
+    <div class="result-grid">
+      <div class="result-item">
+        <div class="result-val" id="final-wpm">0</div>
+        <div class="result-lbl">WPM</div>
+      </div>
+      <div class="result-item">
+        <div class="result-val" id="final-acc">0%</div>
+        <div class="result-lbl">Accuracy</div>
+      </div>
+      <div class="result-item">
+        <div class="result-val" id="final-time">0s</div>
+        <div class="result-lbl">Time</div>
+      </div>
+    </div>
+    <div id="high-score-msg"></div>
+  </div>
+
+  <script>
+    // ═══════════════════════════════════════════════════════
+    // 🎯 EXERCISE 70: The Type Speed Tester
+    // MODULE: DOM Playground | TOPIC: Real-time Comparison + Timing
+    // ═══════════════════════════════════════════════════════
+    //
+    // 📖 THE STORY:
+    // Speed typists train with tools that give instant feedback —
+    // green for correct, red for wrong. Every character comparison
+    // happens in real time. The timer starts the moment the first
+    // key is pressed and stops when the quote is completed.
+    //
+    // 🎯 YOUR MISSION:
+    // 1) Load a random quote and render it char-by-char in the display
+    // 2) Timer starts on first keypress, ticks every 100ms
+    // 3) Each typed char compared to target: green (correct) or red (wrong)
+    // 4) Show cursor on next expected character
+    // 5) When user finishes: stop timer, calculate WPM and accuracy
+    // 6) Save high score (WPM) to localStorage
+    //
+    // 💡 HINT: WPM = (characters typed / 5) / (seconds / 60)
+    //
+    // ────────────────────────────────────────────────────
+    // ✏️  YOUR CODE BELOW:
+    // ────────────────────────────────────────────────────
+
+
+
+
+    // ═══════════════════════════════════════════════════════
+    // 📖 ANSWER — Only peek after you've genuinely tried!
+    //
+    //
+    //
+    //
+    //
+    //
+    // ────────────────────────────────────────────────────
+
+    const quotes = [
+      "The best way to predict the future is to create it.",
+      "Programs must be written for people to read, and only incidentally for machines to execute.",
+      "Any fool can write code that a computer can understand. Good programmers write code that humans can understand.",
+      "First, solve the problem. Then, write the code.",
+      "Experience is the name everyone gives to their mistakes.",
+      "In order to be irreplaceable, one must always be different.",
+      "Java is to JavaScript what car is to carpet.",
+      "Knowledge is power."
+    ];
+
+    let targetText  = '';
+    let typedChars  = 0;
+    let wrongChars  = 0;
+    let startTime   = null;
+    let timerInterval = null;
+    let finished    = false;
+
+    const quoteDisplay  = document.getElementById('quote-display');
+    const typeInput     = document.getElementById('type-input');
+    const timerEl       = document.getElementById('timer-display');
+    const wpmEl         = document.getElementById('wpm-display');
+    const accEl         = document.getElementById('acc-display');
+    const resultsPanel  = document.getElementById('results-panel');
+    const finalWpm      = document.getElementById('final-wpm');
+    const finalAcc      = document.getElementById('final-acc');
+    const finalTime     = document.getElementById('final-time');
+    const highScoreMsg  = document.getElementById('high-score-msg');
+
+    function loadQuote() {
+      targetText = quotes[Math.floor(Math.random() * quotes.length)];
+      renderQuote(-1);
+    }
+
+    function renderQuote(cursorPos) {
+      quoteDisplay.innerHTML = '';
+      targetText.split('').forEach((ch, i) => {
+        const span = document.createElement('span');
+        span.className = 'char';
+        span.textContent = ch;
+        if (i < cursorPos) {
+          span.classList.add(typeInput.value[i] === ch ? 'correct' : 'wrong');
+        } else if (i === cursorPos) {
+          span.classList.add('cursor');
+        }
+        quoteDisplay.appendChild(span);
+      });
+    }
+
+    function getElapsed() {
+      return (Date.now() - startTime) / 1000;
+    }
+
+    function calcWPM(elapsed) {
+      return Math.round((typedChars / 5) / (elapsed / 60));
+    }
+
+    function calcAccuracy() {
+      const total = typedChars + wrongChars;
+      if (total === 0) return 100;
+      return Math.round((typedChars / total) * 100);
+    }
+
+    typeInput.addEventListener('input', () => {
+      if (finished) return;
+
+      const typed = typeInput.value;
+      const pos   = typed.length;
+
+      // Start timer on first char
+      if (!startTime && pos > 0) {
+        startTime = Date.now();
+        timerInterval = setInterval(() => {
+          const elapsed = getElapsed();
+          timerEl.textContent = elapsed.toFixed(1) + 's';
+          if (pos > 0) {
+            wpmEl.textContent = calcWPM(elapsed);
+            accEl.textContent = calcAccuracy() + '%';
+          }
+        }, 100);
+      }
+
+      // Count correct/wrong
+      typedChars = 0;
+      wrongChars = 0;
+      for (let i = 0; i < pos; i++) {
+        if (typed[i] === targetText[i]) typedChars++;
+        else wrongChars++;
+      }
+
+      renderQuote(pos);
+
+      // Check completion
+      if (pos === targetText.length) {
+        finishTest();
+      }
+    });
+
+    function finishTest() {
+      finished = true;
+      clearInterval(timerInterval);
+      const elapsed  = getElapsed();
+      const wpm      = calcWPM(elapsed);
+      const accuracy = calcAccuracy();
+
+      finalWpm.textContent  = wpm;
+      finalAcc.textContent  = accuracy + '%';
+      finalTime.textContent = elapsed.toFixed(1) + 's';
+
+      // High score
+      const saved = parseInt(localStorage.getItem('typetest_highscore') || '0');
+      if (wpm > saved) {
+        localStorage.setItem('typetest_highscore', wpm);
+        highScoreMsg.textContent = '🏆 New Personal Best!';
+      } else {
+        highScoreMsg.textContent = `Best: ${saved} WPM`;
+      }
+
+      resultsPanel.style.display = 'block';
+      typeInput.disabled = true;
+    }
+
+    function resetTest() {
+      clearInterval(timerInterval);
+      startTime  = null;
+      typedChars = 0;
+      wrongChars = 0;
+      finished   = false;
+      typeInput.value    = '';
+      typeInput.disabled = false;
+      timerEl.textContent = '0.0s';
+      wpmEl.textContent   = '—';
+      accEl.textContent   = '—';
+      resultsPanel.style.display = 'none';
+    }
+
+    document.getElementById('new-test-btn').addEventListener('click', () => {
+      resetTest();
+      loadQuote();
+    });
+
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      resetTest();
+      renderQuote(-1);
+    });
+
+    loadQuote();
+
+    // ═══════════════════════════════════════════════════════
+    //
+    // 📝 WHAT YOU LEARNED:
+    // ✅ Real-time char comparison — compare typed[i] to target[i] on every input event
+    // ✅ WPM formula — (chars/5) / (seconds/60) converts to words per minute
+    // ✅ setInterval for live stats — update display every 100ms while typing
+    //
+    // 🔗 BUILDS ON: Exercise 67 — localStorage; Exercise 62 — live input feedback
+    // 🚀 NEXT: Exercise 71 — The Delayed Greeting (Async!)
+  </script>
+</body>
+</html>

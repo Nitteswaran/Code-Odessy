@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ex 67 — Dark Mode Switch</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --bg2: #ffffff;
+      --text: #1e293b;
+      --text2: #64748b;
+      --border: #e2e8f0;
+      --accent: #6366f1;
+      --shadow: rgba(0,0,0,0.08);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --bg2: #1e293b;
+      --text: #f1f5f9;
+      --text2: #94a3b8;
+      --border: #334155;
+      --accent: #818cf8;
+      --shadow: rgba(0,0,0,0.4);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', sans-serif;
+      transition: background 0.4s, color 0.4s;
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background 0.4s, border-color 0.4s;
+    }
+
+    .logo { font-weight: 800; font-size: 1.3rem; color: var(--accent); }
+
+    #theme-toggle {
+      background: var(--bg);
+      border: 2px solid var(--border);
+      border-radius: 50px;
+      padding: 0.45rem 1.1rem;
+      cursor: pointer;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--text);
+      font-weight: 600;
+      transition: all 0.3s;
+    }
+
+    #theme-toggle:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    main {
+      max-width: 900px;
+      margin: 3rem auto;
+      padding: 0 1.5rem;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 3rem;
+    }
+
+    .hero h1 { font-size: 2.4rem; margin-bottom: 0.5rem; }
+    .hero p { color: var(--text2); font-size: 1.05rem; }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      box-shadow: 0 2px 12px var(--shadow);
+      transition: background 0.4s, border-color 0.4s, box-shadow 0.4s;
+    }
+
+    .card-icon { font-size: 2rem; margin-bottom: 0.7rem; }
+    .card h3 { font-size: 1.1rem; margin-bottom: 0.4rem; }
+    .card p { color: var(--text2); font-size: 0.9rem; line-height: 1.6; }
+
+    footer {
+      text-align: center;
+      padding: 2rem;
+      color: var(--text2);
+      font-size: 0.85rem;
+      border-top: 1px solid var(--border);
+      margin-top: 4rem;
+      transition: border-color 0.4s;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">⚡ Luminance</div>
+    <button id="theme-toggle">
+      <span id="toggle-icon">🌙</span>
+      <span id="toggle-label">Dark Mode</span>
+    </button>
+  </header>
+
+  <main>
+    <div class="hero">
+      <h1>Welcome to Luminance</h1>
+      <p>A beautiful website that respects your eyes — in any lighting condition.</p>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-icon">🚀</div>
+        <h3>Blazing Fast</h3>
+        <p>Optimized to load in milliseconds, so you're never left waiting in the dark... or the light.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🎨</div>
+        <h3>Beautiful Design</h3>
+        <p>Every pixel is crafted for visual harmony whether you prefer light, dark, or somewhere in between.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🔒</div>
+        <h3>Secure by Default</h3>
+        <p>Your theme preference is saved locally — no tracking, no servers, just your browser remembering.</p>
+      </div>
+    </div>
+  </main>
+
+  <footer>Luminance UI — Theme preference saved automatically.</footer>
+
+  <script>
+    // ═══════════════════════════════════════════════════════
+    // 🎯 EXERCISE 67: The Dark Mode Switch
+    // MODULE: DOM Playground | TOPIC: CSS Variables + localStorage
+    // ═══════════════════════════════════════════════════════
+    //
+    // 📖 THE STORY:
+    // You're building a product landing page with dark mode support.
+    // Modern users expect smooth theme switching AND for their preference
+    // to persist across page loads. Build the toggle and remember the choice.
+    //
+    // 🎯 YOUR MISSION:
+    // 1) Toggle 'data-theme="dark"' attribute on <html> (or body)
+    // 2) CSS variables already handle all color changes
+    // 3) Button shows ☀️ in dark mode (to switch to light), 🌙 in light mode
+    // 4) Save preference to localStorage on every toggle
+    // 5) On page load, read localStorage and apply saved theme immediately
+    // 6) No flash of wrong theme on load
+    //
+    // 💡 HINT: Apply the theme in a <script> tag in <head> to prevent flash
+    //
+    // ────────────────────────────────────────────────────
+    // ✏️  YOUR CODE BELOW:
+    // ────────────────────────────────────────────────────
+
+
+
+
+    // ═══════════════════════════════════════════════════════
+    // 📖 ANSWER — Only peek after you've genuinely tried!
+    //
+    //
+    //
+    //
+    //
+    //
+    // ────────────────────────────────────────────────────
+
+    const html       = document.documentElement;
+    const toggleBtn  = document.getElementById('theme-toggle');
+    const toggleIcon = document.getElementById('toggle-icon');
+    const toggleLbl  = document.getElementById('toggle-label');
+
+    // Load saved preference (default: light)
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    applyTheme(savedTheme);
+
+    function applyTheme(theme) {
+      if (theme === 'dark') {
+        html.setAttribute('data-theme', 'dark');
+        toggleIcon.textContent = '☀️';
+        toggleLbl.textContent  = 'Light Mode';
+      } else {
+        html.removeAttribute('data-theme');
+        toggleIcon.textContent = '🌙';
+        toggleLbl.textContent  = 'Dark Mode';
+      }
+    }
+
+    toggleBtn.addEventListener('click', () => {
+      const currentTheme = html.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      applyTheme(newTheme);
+      localStorage.setItem('theme', newTheme);
+    });
+
+    // ═══════════════════════════════════════════════════════
+    //
+    // 📝 WHAT YOU LEARNED:
+    // ✅ CSS custom properties (variables) — one attribute change updates all colors
+    // ✅ localStorage — setItem/getItem persists data across page reloads
+    // ✅ data-* attributes — data-theme on <html> is a clean CSS hook for themes
+    //
+    // 🔗 BUILDS ON: Exercise 65 — toggle states with class/attribute changes
+    // 🚀 NEXT: Exercise 68 — The Accordion Menu
+  </script>
+</body>
+</html>

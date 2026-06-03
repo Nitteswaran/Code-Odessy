@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ex 63 — RGB Color Mixer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      font-family: 'Segoe UI', sans-serif;
+      background: #1e1e2e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+
+    .container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2rem;
+      width: 100%;
+      max-width: 500px;
+    }
+
+    h1 { color: #cdd6f4; font-size: 1.5rem; }
+
+    #color-preview {
+      width: 100%;
+      height: 220px;
+      border-radius: 20px;
+      background: rgb(128,128,128);
+      box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+      transition: background 0.1s;
+    }
+
+    .controls {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .slider-label {
+      width: 1.8rem;
+      font-weight: 800;
+      font-size: 1.1rem;
+      text-align: center;
+    }
+
+    .r-label { color: #f38ba8; }
+    .g-label { color: #a6e3a1; }
+    .b-label { color: #89b4fa; }
+
+    input[type=range] {
+      flex: 1;
+      -webkit-appearance: none;
+      height: 8px;
+      border-radius: 4px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    #slider-r { background: linear-gradient(to right, #1e1e2e, #f38ba8); }
+    #slider-g { background: linear-gradient(to right, #1e1e2e, #a6e3a1); }
+    #slider-b { background: linear-gradient(to right, #1e1e2e, #89b4fa); }
+
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: white;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    }
+
+    .slider-value {
+      width: 2.5rem;
+      text-align: right;
+      color: #cdd6f4;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .code-display {
+      width: 100%;
+      background: #11111b;
+      border-radius: 12px;
+      padding: 1.2rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .code-line {
+      font-family: 'Courier New', monospace;
+      font-size: 1rem;
+      color: #cdd6f4;
+    }
+
+    .code-line span { color: #cba6f7; }
+
+    .actions {
+      display: flex;
+      gap: 1rem;
+      width: 100%;
+    }
+
+    button {
+      flex: 1;
+      padding: 0.75rem;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+
+    button:hover { transform: translateY(-2px); }
+    button:active { transform: translateY(0); }
+
+    #copy-hex-btn {
+      background: #cba6f7;
+      color: #1e1e2e;
+    }
+
+    #random-btn {
+      background: #89b4fa;
+      color: #1e1e2e;
+    }
+
+    #copy-toast {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #a6e3a1;
+      color: #1e1e2e;
+      padding: 0.6rem 1.4rem;
+      border-radius: 50px;
+      font-weight: 700;
+      transition: transform 0.3s;
+    }
+
+    #copy-toast.show { transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>🎨 RGB Color Mixer</h1>
+    <div id="color-preview"></div>
+
+    <div class="controls">
+      <div class="slider-row">
+        <span class="slider-label r-label">R</span>
+        <input type="range" id="slider-r" min="0" max="255" value="128">
+        <span class="slider-value" id="val-r">128</span>
+      </div>
+      <div class="slider-row">
+        <span class="slider-label g-label">G</span>
+        <input type="range" id="slider-g" min="0" max="255" value="128">
+        <span class="slider-value" id="val-g">128</span>
+      </div>
+      <div class="slider-row">
+        <span class="slider-label b-label">B</span>
+        <input type="range" id="slider-b" min="0" max="255" value="128">
+        <span class="slider-value" id="val-b">128</span>
+      </div>
+    </div>
+
+    <div class="code-display">
+      <div class="code-line">HEX: <span id="hex-val">#808080</span></div>
+      <div class="code-line">RGB: <span id="rgb-val">rgb(128, 128, 128)</span></div>
+    </div>
+
+    <div class="actions">
+      <button id="copy-hex-btn">📋 Copy Hex</button>
+      <button id="random-btn">🎲 Random Color</button>
+    </div>
+  </div>
+
+  <div id="copy-toast">✅ Copied to clipboard!</div>
+
+  <script>
+    // ═══════════════════════════════════════════════════════
+    // 🎯 EXERCISE 63: The RGB Color Mixer
+    // MODULE: DOM Playground | TOPIC: Range Inputs + Color Manipulation
+    // ═══════════════════════════════════════════════════════
+    //
+    // 📖 THE STORY:
+    // You're designing a color picker widget for a graphic design app.
+    // Artists need real-time feedback as they drag the R, G, B sliders,
+    // with the background preview, hex code, and rgb() value updating
+    // instantly with every movement.
+    //
+    // 🎯 YOUR MISSION:
+    // 1) Read values from all 3 sliders on 'input' events
+    // 2) Update the preview div's background color live
+    // 3) Convert (r,g,b) to hex string (#RRGGBB)
+    // 4) Display both rgb() and hex notations
+    // 5) "Copy Hex" button copies the hex to clipboard
+    // 6) "Random Color" button randomizes all sliders
+    //
+    // 💡 HINT: Convert a number to hex with num.toString(16).padStart(2,'0')
+    //
+    // ────────────────────────────────────────────────────
+    // ✏️  YOUR CODE BELOW:
+    // ────────────────────────────────────────────────────
+
+
+
+
+    // ═══════════════════════════════════════════════════════
+    // 📖 ANSWER — Only peek after you've genuinely tried!
+    //
+    //
+    //
+    //
+    //
+    //
+    // ────────────────────────────────────────────────────
+
+    const sliderR  = document.getElementById('slider-r');
+    const sliderG  = document.getElementById('slider-g');
+    const sliderB  = document.getElementById('slider-b');
+    const valR     = document.getElementById('val-r');
+    const valG     = document.getElementById('val-g');
+    const valB     = document.getElementById('val-b');
+    const preview  = document.getElementById('color-preview');
+    const hexVal   = document.getElementById('hex-val');
+    const rgbVal   = document.getElementById('rgb-val');
+    const copyBtn  = document.getElementById('copy-hex-btn');
+    const randBtn  = document.getElementById('random-btn');
+    const toast    = document.getElementById('copy-toast');
+
+    function toHex(n) {
+      return parseInt(n).toString(16).padStart(2, '0').toUpperCase();
+    }
+
+    function updateColor() {
+      const r = sliderR.value;
+      const g = sliderG.value;
+      const b = sliderB.value;
+
+      // Update value labels
+      valR.textContent = r;
+      valG.textContent = g;
+      valB.textContent = b;
+
+      // Update preview background
+      const rgb = `rgb(${r}, ${g}, ${b})`;
+      preview.style.background = rgb;
+
+      // Update text displays
+      const hex = `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+      hexVal.textContent = hex;
+      rgbVal.textContent = rgb;
+    }
+
+    // Listen to all 3 sliders
+    [sliderR, sliderG, sliderB].forEach(slider => {
+      slider.addEventListener('input', updateColor);
+    });
+
+    // Copy hex to clipboard
+    copyBtn.addEventListener('click', () => {
+      navigator.clipboard.writeText(hexVal.textContent).then(() => {
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2000);
+      });
+    });
+
+    // Random color
+    randBtn.addEventListener('click', () => {
+      sliderR.value = Math.floor(Math.random() * 256);
+      sliderG.value = Math.floor(Math.random() * 256);
+      sliderB.value = Math.floor(Math.random() * 256);
+      updateColor();
+    });
+
+    // Initialize
+    updateColor();
+
+    // ═══════════════════════════════════════════════════════
+    //
+    // 📝 WHAT YOU LEARNED:
+    // ✅ Range inputs — read .value, listen for 'input' events for live updates
+    // ✅ Hex conversion — toString(16).padStart(2,'0') converts 0-255 to 00-FF
+    // ✅ Clipboard API — navigator.clipboard.writeText() copies text asynchronously
+    //
+    // 🔗 BUILDS ON: Exercise 62 — input events and live DOM updates
+    // 🚀 NEXT: Exercise 64 — The Live Scoreboard
+  </script>
+</body>
+</html>

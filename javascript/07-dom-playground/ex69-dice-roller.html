@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ex 69 — Dice Roller</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      background: #1a0030;
+      font-family: 'Segoe UI', sans-serif;
+      color: #f0e6ff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2.5rem 1rem;
+    }
+
+    h1 { font-size: 2rem; margin-bottom: 0.3rem; color: #d8b4fe; }
+    .subtitle { color: #7c3aed; font-size: 0.9rem; margin-bottom: 2rem; }
+
+    #main-die {
+      font-size: 10rem;
+      line-height: 1;
+      margin: 1rem 0;
+      display: block;
+      transition: transform 0.15s;
+    }
+
+    @keyframes roll {
+      0%   { transform: rotate(0deg) scale(0.8); opacity: 0.3; }
+      30%  { transform: rotate(-20deg) scale(1.2); }
+      60%  { transform: rotate(15deg) scale(0.9); }
+      100% { transform: rotate(0deg) scale(1); opacity: 1; }
+    }
+
+    .rolling { animation: roll 0.4s ease forwards; }
+
+    .stats {
+      display: flex;
+      gap: 2rem;
+      margin: 1rem 0 2rem;
+      text-align: center;
+    }
+
+    .stat-box {
+      background: rgba(124,58,237,0.15);
+      border: 1px solid #7c3aed;
+      border-radius: 10px;
+      padding: 0.7rem 1.5rem;
+    }
+
+    .stat-val { font-size: 1.5rem; font-weight: 800; color: #d8b4fe; }
+    .stat-lbl { font-size: 0.75rem; color: #7c3aed; text-transform: uppercase; }
+
+    .btn-row {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    button {
+      padding: 0.8rem 1.8rem;
+      border: none;
+      border-radius: 50px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.2s;
+    }
+
+    button:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(124,58,237,0.4); }
+
+    #roll-one { background: #7c3aed; color: white; }
+    #roll-five { background: #a855f7; color: white; }
+
+    #five-result {
+      display: flex;
+      gap: 0.5rem;
+      font-size: 3rem;
+      margin-bottom: 1.5rem;
+      min-height: 4rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .history-section { width: 100%; max-width: 480px; }
+
+    .history-section h2 {
+      font-size: 0.85rem;
+      color: #7c3aed;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 0.7rem;
+    }
+
+    #history-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .history-die {
+      font-size: 1.8rem;
+      animation: pop-in 0.3s ease;
+    }
+
+    @keyframes pop-in {
+      from { transform: scale(0); opacity: 0; }
+      to   { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🎲 Dice Roller</h1>
+  <p class="subtitle">May fortune favor your rolls.</p>
+
+  <span id="main-die">⚀</span>
+
+  <div class="stats">
+    <div class="stat-box">
+      <div class="stat-val" id="total-rolls">0</div>
+      <div class="stat-lbl">Total Rolls</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" id="avg-val">—</div>
+      <div class="stat-lbl">Average</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" id="last-val">—</div>
+      <div class="stat-lbl">Last Roll</div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button id="roll-one">🎲 Roll 1 Die</button>
+    <button id="roll-five">🎲🎲 Roll 5 Dice</button>
+  </div>
+
+  <div id="five-result"></div>
+
+  <div class="history-section">
+    <h2>Roll History (last 10)</h2>
+    <div id="history-list"></div>
+  </div>
+
+  <script>
+    // ═══════════════════════════════════════════════════════
+    // 🎯 EXERCISE 69: The Dice Roller
+    // MODULE: DOM Playground | TOPIC: Random Numbers + History Tracking
+    // ═══════════════════════════════════════════════════════
+    //
+    // 📖 THE STORY:
+    // You're building the dice-rolling component for a browser-based
+    // board game. Players need to see the result as a die face emoji,
+    // track their roll history, and see running stats like their average.
+    // Rolling 5 at once is the power move for those board game emergencies.
+    //
+    // 🎯 YOUR MISSION:
+    // 1) Roll a random 1-6 and display as die emoji (⚀⚁⚂⚃⚄⚅)
+    // 2) Play a rolling animation on each click
+    // 3) Track total rolls and running average
+    // 4) Maintain history of last 10 rolls shown as small dice
+    // 5) "Roll 5 dice" button shows 5 separate results at once
+    // 6) Average should round to 1 decimal place
+    //
+    // 💡 HINT: Store die face emojis in an array indexed by roll value (1-6)
+    //
+    // ────────────────────────────────────────────────────
+    // ✏️  YOUR CODE BELOW:
+    // ────────────────────────────────────────────────────
+
+
+
+
+    // ═══════════════════════════════════════════════════════
+    // 📖 ANSWER — Only peek after you've genuinely tried!
+    //
+    //
+    //
+    //
+    //
+    //
+    // ────────────────────────────────────────────────────
+
+    const DICE_FACES = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅']; // index 1-6
+
+    let totalRolls = 0;
+    let rollSum    = 0;
+    let history    = [];
+
+    const mainDie      = document.getElementById('main-die');
+    const totalEl      = document.getElementById('total-rolls');
+    const avgEl        = document.getElementById('avg-val');
+    const lastEl       = document.getElementById('last-val');
+    const fiveResultEl = document.getElementById('five-result');
+    const historyEl    = document.getElementById('history-list');
+
+    function roll() {
+      return Math.floor(Math.random() * 6) + 1;
+    }
+
+    function recordRoll(value) {
+      totalRolls++;
+      rollSum += value;
+      history.unshift(value);
+      if (history.length > 10) history.pop();
+      updateStats(value);
+      updateHistory();
+    }
+
+    function updateStats(lastValue) {
+      totalEl.textContent = totalRolls;
+      avgEl.textContent   = (rollSum / totalRolls).toFixed(1);
+      lastEl.textContent  = lastValue;
+    }
+
+    function updateHistory() {
+      historyEl.innerHTML = '';
+      history.forEach(val => {
+        const span = document.createElement('span');
+        span.className = 'history-die';
+        span.textContent = DICE_FACES[val];
+        historyEl.appendChild(span);
+      });
+    }
+
+    function animateMainDie(value) {
+      mainDie.classList.remove('rolling');
+      void mainDie.offsetWidth; // reflow
+      mainDie.textContent = DICE_FACES[value];
+      mainDie.classList.add('rolling');
+    }
+
+    document.getElementById('roll-one').addEventListener('click', () => {
+      fiveResultEl.innerHTML = '';
+      const value = roll();
+      animateMainDie(value);
+      recordRoll(value);
+    });
+
+    document.getElementById('roll-five').addEventListener('click', () => {
+      fiveResultEl.innerHTML = '';
+      const values = Array.from({ length: 5 }, () => roll());
+
+      // Show first in main die
+      animateMainDie(values[0]);
+
+      // Show all 5 in the five-result row
+      values.forEach((val, i) => {
+        const span = document.createElement('span');
+        span.textContent = DICE_FACES[val];
+        span.style.animationDelay = `${i * 0.08}s`;
+        span.style.animation = `pop-in 0.3s ease ${i * 0.1}s both`;
+        fiveResultEl.appendChild(span);
+        recordRoll(val);
+      });
+    });
+
+    // ═══════════════════════════════════════════════════════
+    //
+    // 📝 WHAT YOU LEARNED:
+    // ✅ Array as lookup table — DICE_FACES[value] is cleaner than a switch statement
+    // ✅ Animation replay — remove class, force reflow with offsetWidth, re-add class
+    // ✅ Running statistics — keep a running sum to compute average without re-looping
+    //
+    // 🔗 BUILDS ON: Exercise 64 — running totals; Exercise 65 — animation tricks
+    // 🚀 NEXT: Exercise 70 — The Type Speed Tester
+  </script>
+</body>
+</html>

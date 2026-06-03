@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ex 81 — Joke Fetcher</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1a1a2e, #16213e);
+      font-family: 'Segoe UI', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      color: #e0e0e0;
+    }
+    h1 { font-size: 2rem; margin-bottom: 0.4rem; }
+    .subtitle { color: #64748b; margin-bottom: 2rem; font-size: 0.9rem; }
+
+    .joke-card {
+      background: #1e293b;
+      border-radius: 20px;
+      padding: 2rem 2.5rem;
+      max-width: 600px;
+      width: 100%;
+      min-height: 180px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+      margin-bottom: 1.5rem;
+      transition: opacity 0.3s;
+    }
+
+    .joke-card.loading { opacity: 0.5; }
+
+    .setup {
+      font-size: 1.2rem;
+      color: #e0e0e0;
+      margin-bottom: 1rem;
+      line-height: 1.5;
+    }
+
+    .punchline {
+      font-size: 1.1rem;
+      color: #facc15;
+      font-style: italic;
+      line-height: 1.5;
+      display: none;
+    }
+
+    .punchline.revealed { display: block; }
+
+    .reveal-btn {
+      background: transparent;
+      border: 1px dashed #facc15;
+      color: #facc15;
+      padding: 0.5rem 1.2rem;
+      border-radius: 50px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      margin-top: 0.8rem;
+      align-self: flex-start;
+      transition: background 0.2s;
+    }
+
+    .reveal-btn:hover { background: rgba(250,204,21,0.1); }
+    .reveal-btn.hidden { display: none; }
+
+    .actions { display: flex; gap: 1rem; }
+
+    button.main-btn {
+      padding: 0.85rem 2rem;
+      border: none;
+      border-radius: 50px;
+      background: #6366f1;
+      color: white;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.15s;
+    }
+
+    button.main-btn:hover:not(:disabled) { background: #4f46e5; transform: translateY(-2px); }
+    button.main-btn:disabled { background: #334155; cursor: not-allowed; }
+
+    .history-section { max-width: 600px; width: 100%; margin-top: 2rem; }
+    .history-section h2 { font-size: 0.85rem; color: #475569; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.7rem; }
+    .history-list { display: flex; flex-direction: column; gap: 0.4rem; }
+    .history-item {
+      background: #1e293b;
+      border-radius: 10px;
+      padding: 0.7rem 1rem;
+      font-size: 0.85rem;
+      color: #94a3b8;
+      border-left: 3px solid #334155;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .history-item:hover { border-color: #6366f1; }
+
+    .error-msg { color: #ef4444; font-size: 0.9rem; padding: 1rem; text-align: center; }
+    .spinner { display: inline-block; width: 20px; height: 20px; border: 3px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <h1>😂 Joke Fetcher</h1>
+  <p class="subtitle">Powered by the Official Joke API. Fresh laughs on demand.</p>
+
+  <div class="joke-card" id="joke-card">
+    <p class="setup" id="setup-text">Hit the button to fetch your first joke!</p>
+    <p class="punchline" id="punchline-text"></p>
+    <button class="reveal-btn hidden" id="reveal-btn">👁️ Reveal punchline</button>
+  </div>
+
+  <div class="actions">
+    <button class="main-btn" id="next-btn">🎤 Next Joke</button>
+  </div>
+
+  <div class="history-section">
+    <h2>Recent Jokes (last 5)</h2>
+    <div class="history-list" id="history-list"></div>
+  </div>
+
+  <script>
+    // ═══════════════════════════════════════════════════════
+    // 🎯 EXERCISE 81: The Joke Fetcher
+    // MODULE: API Quests | TOPIC: fetch() + JSON + Loading States
+    // ═══════════════════════════════════════════════════════
+    //
+    // API: https://official-joke-api.appspot.com/random_joke
+    // Returns: { setup: "...", punchline: "...", type: "...", id: N }
+    //
+    // 📖 THE STORY:
+    // You're building the entertainment widget for a mood-boosting app.
+    // Jokes are fetched from a free public API, displayed with setup first
+    // (suspense!), then the punchline on demand. Laughter history tracked below.
+    //
+    // 🎯 YOUR MISSION:
+    // 1) fetch() from the joke API on button click
+    // 2) Show loading state while fetching (disable button, show spinner)
+    // 3) Display setup text; hide punchline initially
+    // 4) "Reveal punchline" button shows it
+    // 5) Keep last 5 jokes in a history list (click to revisit)
+    // 6) Handle fetch errors gracefully
+    //
+    // 💡 HINT: Always check response.ok before calling .json()
+    //
+    // ────────────────────────────────────────────────────
+
+    const API_URL = 'https://official-joke-api.appspot.com/random_joke';
+
+    let jokeHistory = [];
+
+    const nextBtn      = document.getElementById('next-btn');
+    const setupEl      = document.getElementById('setup-text');
+    const punchlineEl  = document.getElementById('punchline-text');
+    const revealBtn    = document.getElementById('reveal-btn');
+    const jokeCard     = document.getElementById('joke-card');
+    const historyList  = document.getElementById('history-list');
+
+    function displayJoke(joke) {
+      setupEl.textContent     = joke.setup;
+      punchlineEl.textContent = joke.punchline;
+      punchlineEl.classList.remove('revealed');
+      revealBtn.classList.remove('hidden');
+      revealBtn.textContent = '👁️ Reveal punchline';
+    }
+
+    function addToHistory(joke) {
+      jokeHistory.unshift(joke);
+      if (jokeHistory.length > 5) jokeHistory.pop();
+
+      historyList.innerHTML = '';
+      jokeHistory.forEach(j => {
+        const div = document.createElement('div');
+        div.className = 'history-item';
+        div.textContent = j.setup.slice(0, 60) + (j.setup.length > 60 ? '...' : '');
+        div.addEventListener('click', () => displayJoke(j));
+        historyList.appendChild(div);
+      });
+    }
+
+    async function fetchJoke() {
+      nextBtn.disabled = true;
+      nextBtn.innerHTML = '<span class="spinner"></span>';
+      jokeCard.classList.add('loading');
+      revealBtn.classList.add('hidden');
+
+      try {
+        const response = await fetch(API_URL);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const joke = await response.json();
+
+        displayJoke(joke);
+        addToHistory(joke);
+      } catch (err) {
+        setupEl.innerHTML = `<span class="error-msg">❌ Failed to fetch joke: ${err.message}<br>Check your internet connection and try again.</span>`;
+        punchlineEl.classList.remove('revealed');
+        revealBtn.classList.add('hidden');
+      } finally {
+        nextBtn.disabled  = false;
+        nextBtn.textContent = '🎤 Next Joke';
+        jokeCard.classList.remove('loading');
+      }
+    }
+
+    revealBtn.addEventListener('click', () => {
+      punchlineEl.classList.add('revealed');
+      revealBtn.classList.add('hidden');
+    });
+
+    nextBtn.addEventListener('click', fetchJoke);
+  </script>
+</body>
+</html>

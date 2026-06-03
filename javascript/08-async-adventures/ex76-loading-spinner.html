@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ex 76 — Loading Spinner</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      background: #1a1a2e;
+      font-family: 'Segoe UI', sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #e0e0e0;
+    }
+
+    .card {
+      background: #16213e;
+      border-radius: 20px;
+      padding: 3rem 2.5rem;
+      text-align: center;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+
+    h1 { font-size: 1.5rem; margin-bottom: 0.5rem; color: #e0e0e0; }
+    .description { color: #64748b; font-size: 0.9rem; margin-bottom: 2rem; }
+
+    #fetch-btn {
+      width: 100%;
+      padding: 1rem;
+      border: none;
+      border-radius: 12px;
+      background: #6366f1;
+      color: white;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      transition: background 0.2s, transform 0.15s;
+    }
+
+    #fetch-btn:hover:not(:disabled) { background: #4f46e5; transform: translateY(-1px); }
+    #fetch-btn:disabled { background: #334155; color: #64748b; cursor: not-allowed; }
+
+    /* CSS Spinner */
+    .spinner {
+      width: 20px; height: 20px;
+      border: 3px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    #status-area {
+      margin-top: 2rem;
+      min-height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #result-box {
+      display: none;
+      background: #0f3460;
+      border-radius: 12px;
+      padding: 1.5rem;
+      text-align: left;
+      width: 100%;
+    }
+
+    #result-box .label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #64748b;
+      margin-bottom: 0.4rem;
+    }
+
+    #result-box .value {
+      font-size: 1rem;
+      color: #e0e0e0;
+      line-height: 1.5;
+    }
+
+    #error-box {
+      display: none;
+      background: rgba(239,68,68,0.15);
+      border: 1px solid #ef4444;
+      border-radius: 12px;
+      padding: 1.2rem;
+      color: #ef4444;
+      font-size: 0.9rem;
+      width: 100%;
+    }
+
+    #loading-text {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+      color: #64748b;
+    }
+
+    #loading-text .big-spinner {
+      width: 50px; height: 50px;
+      border: 5px solid rgba(99,102,241,0.2);
+      border-top-color: #6366f1;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    .btn-row { display: flex; gap: 0.6rem; }
+    #error-btn { background: #ef4444; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>⚡ Data Fetcher</h1>
+    <p class="description">Simulates an async API call with loading state, success, and error handling.</p>
+
+    <div class="btn-row">
+      <button id="fetch-btn">
+        <div class="spinner" id="btn-spinner"></div>
+        <span id="btn-label">Fetch Data</span>
+      </button>
+      <button id="error-btn" style="padding:1rem; border:none; border-radius:12px; color:white; font-weight:700; cursor:pointer; background:#ef4444;">
+        Trigger Error
+      </button>
+    </div>
+
+    <div id="status-area">
+      <div id="loading-text">
+        <div class="big-spinner"></div>
+        <span>Loading data from server...</span>
+      </div>
+      <div id="result-box">
+        <div class="label">Response received:</div>
+        <div class="value" id="result-content"></div>
+      </div>
+      <div id="error-box" id="error-content"></div>
+    </div>
+  </div>
+
+  <script>
+    // ═══════════════════════════════════════════════════════
+    // 🎯 EXERCISE 76: The Loading Spinner
+    // MODULE: Async Adventures | TOPIC: UI State Management + Async/DOM
+    // ═══════════════════════════════════════════════════════
+    //
+    // 📖 THE STORY:
+    // Every async operation needs three UI states: loading, success, and error.
+    // A spinner keeps users informed while waiting. A green result reassures.
+    // A red error message explains what went wrong — and never leaves the user
+    // staring at a frozen button wondering what happened.
+    //
+    // 🎯 YOUR MISSION:
+    // 1) Create fakeAPICall(shouldFail) that resolves after 2.5s (or rejects if shouldFail)
+    // 2) On button click: show spinner, show loading text, disable both buttons
+    // 3) On success: hide loading, show result box with fetched data
+    // 4) On error: hide loading, show error box in red
+    // 5) Re-enable buttons after either outcome
+    // 6) "Trigger Error" button forces the API to fail
+    //
+    // 💡 HINT: A setUI(state) function is cleaner than scattered show/hide calls
+    //
+    // ────────────────────────────────────────────────────
+    // ✏️  YOUR CODE BELOW:
+    // ────────────────────────────────────────────────────
+
+
+
+
+    // ═══════════════════════════════════════════════════════
+    // 📖 ANSWER — Only peek after you've genuinely tried!
+    //
+    //
+    //
+    //
+    //
+    //
+    // ────────────────────────────────────────────────────
+
+    const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+    async function fakeAPICall(shouldFail = false) {
+      await sleep(2500);
+      if (shouldFail) {
+        throw new Error("Network Error: Failed to fetch — server returned 503");
+      }
+      return {
+        userId: 42,
+        name: "Jordan Chen",
+        email: "j.chen@example.com",
+        lastLogin: "2026-06-03T14:32:00Z",
+        subscriptionTier: "Pro"
+      };
+    }
+
+    const fetchBtn    = document.getElementById('fetch-btn');
+    const errorBtn    = document.getElementById('error-btn');
+    const btnSpinner  = document.getElementById('btn-spinner');
+    const btnLabel    = document.getElementById('btn-label');
+    const loadingText = document.getElementById('loading-text');
+    const resultBox   = document.getElementById('result-box');
+    const resultContent = document.getElementById('result-content');
+    const errorBox    = document.getElementById('error-box');
+
+    function setUI(state, data = null) {
+      // Reset all
+      loadingText.style.display = 'none';
+      resultBox.style.display   = 'none';
+      errorBox.style.display    = 'none';
+      btnSpinner.style.display  = 'none';
+      fetchBtn.disabled = false;
+      errorBtn.disabled = false;
+
+      if (state === 'loading') {
+        btnSpinner.style.display  = 'block';
+        btnLabel.textContent      = 'Loading...';
+        loadingText.style.display = 'flex';
+        fetchBtn.disabled = true;
+        errorBtn.disabled = true;
+      } else if (state === 'success') {
+        btnLabel.textContent = 'Fetch Data';
+        resultContent.innerHTML = Object.entries(data)
+          .map(([k, v]) => `<strong>${k}:</strong> ${v}`)
+          .join('<br>');
+        resultBox.style.display = 'block';
+      } else if (state === 'error') {
+        btnLabel.textContent = 'Fetch Data';
+        errorBox.textContent = `❌ ${data.message}`;
+        errorBox.style.display = 'block';
+      } else {
+        // idle
+        btnLabel.textContent = 'Fetch Data';
+      }
+    }
+
+    async function runFetch(shouldFail) {
+      setUI('loading');
+      try {
+        const result = await fakeAPICall(shouldFail);
+        setUI('success', result);
+      } catch (err) {
+        setUI('error', err);
+      }
+    }
+
+    fetchBtn.addEventListener('click', () => runFetch(false));
+    errorBtn.addEventListener('click', () => runFetch(true));
+
+    // ═══════════════════════════════════════════════════════
+    //
+    // 📝 WHAT YOU LEARNED:
+    // ✅ UI state machine — a setUI(state) function cleanly manages all DOM transitions
+    // ✅ Async + DOM — async/await makes it natural to update the DOM before and after
+    // ✅ Always re-enable — put button re-enable in both success AND error paths (or use finally)
+    //
+    // 🔗 BUILDS ON: Exercise 75 — error handling; Exercise 66 — DOM state management
+    // 🚀 NEXT: Exercise 77 — The Fake API
+  </script>
+</body>
+</html>

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ex 83 — Country Explorer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      background: #0f172a;
+      font-family: 'Segoe UI', sans-serif;
+      color: #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2.5rem 1rem;
+    }
+    h1 { font-size: 2rem; margin-bottom: 0.3rem; }
+    .subtitle { color: #475569; margin-bottom: 2rem; font-size: 0.9rem; }
+
+    .search-box {
+      display: flex;
+      gap: 0.5rem;
+      width: 100%;
+      max-width: 540px;
+      margin-bottom: 1rem;
+    }
+    input {
+      flex: 1;
+      padding: 0.85rem 1.2rem;
+      background: #1e293b;
+      border: 2px solid #334155;
+      border-radius: 10px;
+      color: #e2e8f0;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus { border-color: #6366f1; }
+    button {
+      padding: 0.85rem 1.5rem;
+      background: #6366f1;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: background 0.2s;
+    }
+    button:hover:not(:disabled) { background: #4f46e5; }
+    button:disabled { background: #334155; cursor: not-allowed; }
+
+    .suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      max-width: 540px;
+      width: 100%;
+      margin-bottom: 1.5rem;
+    }
+    .suggestion-chip {
+      padding: 0.3rem 0.8rem;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 50px;
+      font-size: 0.8rem;
+      color: #94a3b8;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .suggestion-chip:hover { border-color: #6366f1; color: #818cf8; }
+
+    .country-card {
+      background: #1e293b;
+      border-radius: 20px;
+      overflow: hidden;
+      width: 100%;
+      max-width: 540px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+      display: none;
+    }
+    .country-card.visible { display: block; }
+
+    .flag-banner {
+      font-size: 7rem;
+      text-align: center;
+      padding: 1.5rem;
+      background: #0f172a;
+    }
+
+    .country-info { padding: 1.5rem 2rem 2rem; }
+    .country-name { font-size: 1.8rem; font-weight: 800; margin-bottom: 0.3rem; }
+    .country-official { font-size: 0.85rem; color: #64748b; margin-bottom: 1.5rem; }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    .info-item {}
+    .info-label { font-size: 0.7rem; text-transform: uppercase; color: #475569; letter-spacing: 0.08em; margin-bottom: 0.2rem; }
+    .info-value { font-size: 0.95rem; color: #e2e8f0; }
+
+    .error-msg { color: #ef4444; padding: 1rem; max-width: 540px; text-align: center; }
+    .loading-msg { color: #6366f1; padding: 1rem; }
+  </style>
+</head>
+<body>
+  <h1>🌍 Country Explorer</h1>
+  <p class="subtitle">Search any country for stats, flag, and more.</p>
+
+  <div class="search-box">
+    <input type="text" id="country-input" placeholder="Enter a country name..." />
+    <button id="search-btn">Search</button>
+  </div>
+
+  <div class="suggestions">
+    <span class="suggestion-chip">Japan</span>
+    <span class="suggestion-chip">Brazil</span>
+    <span class="suggestion-chip">Germany</span>
+    <span class="suggestion-chip">Nigeria</span>
+    <span class="suggestion-chip">Australia</span>
+    <span class="suggestion-chip">Canada</span>
+    <span class="suggestion-chip">Egypt</span>
+  </div>
+
+  <div id="status"></div>
+
+  <div class="country-card" id="country-card">
+    <div class="flag-banner" id="flag"></div>
+    <div class="country-info">
+      <div class="country-name" id="cname"></div>
+      <div class="country-official" id="cofficial"></div>
+      <div class="info-grid">
+        <div class="info-item"><div class="info-label">Capital</div><div class="info-value" id="capital"></div></div>
+        <div class="info-item"><div class="info-label">Region</div><div class="info-value" id="region"></div></div>
+        <div class="info-item"><div class="info-label">Population</div><div class="info-value" id="population"></div></div>
+        <div class="info-item"><div class="info-label">Area</div><div class="info-value" id="area"></div></div>
+        <div class="info-item"><div class="info-label">Languages</div><div class="info-value" id="languages"></div></div>
+        <div class="info-item"><div class="info-label">Currency</div><div class="info-value" id="currency"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ═══════════════════════════════════════════════════════
+    // 🎯 EXERCISE 83: The Country Explorer
+    // MODULE: API Quests | TOPIC: REST Countries API + Data Extraction
+    // ═══════════════════════════════════════════════════════
+    //
+    // API: https://restcountries.com/v3.1/name/{countryName}
+    // Returns: array of country objects with lots of nested data
+    //
+    // 💡 HINT: Languages and currencies are objects — use Object.values() to get the values
+
+    const searchBtn   = document.getElementById('search-btn');
+    const countryInput = document.getElementById('country-input');
+    const statusEl    = document.getElementById('status');
+    const card        = document.getElementById('country-card');
+
+    function formatNumber(n) {
+      if (n >= 1e9) return (n / 1e9).toFixed(1) + 'B';
+      if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+      if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+      return n.toString();
+    }
+
+    async function searchCountry(name) {
+      if (!name.trim()) return;
+      statusEl.innerHTML = '<span class="loading-msg">🔍 Searching...</span>';
+      card.classList.remove('visible');
+      searchBtn.disabled = true;
+
+      try {
+        const res = await fetch(`https://restcountries.com/v3.1/name/${encodeURIComponent(name)}`);
+        if (!res.ok) throw new Error(res.status === 404 ? `"${name}" not found. Try a different spelling.` : `HTTP ${res.status}`);
+        const data = await res.json();
+        const c = data[0]; // use first result
+
+        document.getElementById('flag').textContent       = c.flag || '🏳️';
+        document.getElementById('cname').textContent      = c.name.common;
+        document.getElementById('cofficial').textContent  = c.name.official;
+        document.getElementById('capital').textContent    = (c.capital || ['N/A'])[0];
+        document.getElementById('region').textContent     = `${c.region} / ${c.subregion || ''}`;
+        document.getElementById('population').textContent = formatNumber(c.population);
+        document.getElementById('area').textContent       = c.area ? `${formatNumber(c.area)} km²` : 'N/A';
+        document.getElementById('languages').textContent  = c.languages ? Object.values(c.languages).join(', ') : 'N/A';
+
+        const currencies = c.currencies ? Object.values(c.currencies) : [];
+        document.getElementById('currency').textContent   = currencies.length
+          ? currencies.map(cur => `${cur.name} (${cur.symbol || '?'})`).join(', ')
+          : 'N/A';
+
+        statusEl.innerHTML = '';
+        card.classList.add('visible');
+      } catch (err) {
+        statusEl.innerHTML = `<div class="error-msg">❌ ${err.message}</div>`;
+      } finally {
+        searchBtn.disabled = false;
+      }
+    }
+
+    searchBtn.addEventListener('click', () => searchCountry(countryInput.value));
+    countryInput.addEventListener('keydown', e => { if (e.key === 'Enter') searchCountry(countryInput.value); });
+
+    document.querySelectorAll('.suggestion-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        countryInput.value = chip.textContent;
+        searchCountry(chip.textContent);
+      });
+    });
+  </script>
+</body>
+</html>

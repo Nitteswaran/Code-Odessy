@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ex 61 — Mood Board</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #87CEEB;
+      transition: background-color 1s ease;
+    }
+
+    #mood-display {
+      text-align: center;
+      margin-bottom: 3rem;
+    }
+
+    #mood-emoji {
+      font-size: 8rem;
+      display: block;
+      margin-bottom: 1rem;
+      animation: pop 0.4s ease;
+    }
+
+    #mood-name {
+      font-size: 3rem;
+      font-weight: 800;
+      color: white;
+      text-shadow: 2px 2px 8px rgba(0,0,0,0.4);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    #mood-tagline {
+      font-size: 1.2rem;
+      color: rgba(255,255,255,0.85);
+      margin-top: 0.5rem;
+      font-style: italic;
+    }
+
+    @keyframes pop {
+      0% { transform: scale(0.5); opacity: 0; }
+      70% { transform: scale(1.15); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    #change-btn {
+      padding: 1rem 2.5rem;
+      font-size: 1.2rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 50px;
+      background: rgba(255,255,255,0.3);
+      color: white;
+      cursor: pointer;
+      letter-spacing: 0.05em;
+      backdrop-filter: blur(10px);
+      border: 2px solid rgba(255,255,255,0.5);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    #change-btn:hover {
+      transform: scale(1.07);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    }
+
+    #change-btn:active {
+      transform: scale(0.96);
+    }
+
+    #click-count {
+      margin-top: 1.5rem;
+      color: rgba(255,255,255,0.7);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="mood-display">
+    <span id="mood-emoji">🌊</span>
+    <div id="mood-name">Calm</div>
+    <div id="mood-tagline">Breathe in. Breathe out.</div>
+  </div>
+
+  <button id="change-btn">✨ Change My Mood</button>
+  <div id="click-count">0 mood shifts so far</div>
+
+  <script>
+    // ═══════════════════════════════════════════════════════
+    // 🎯 EXERCISE 61: The Mood Board
+    // MODULE: DOM Playground | TOPIC: Events + Style Manipulation
+    // ═══════════════════════════════════════════════════════
+    //
+    // 📖 THE STORY:
+    // You're building a digital mood ring for a wellness app.
+    // Each button click spins the wheel of emotions and transforms
+    // the entire page to match — color, emoji, name, and tagline.
+    // No two clicks feel the same.
+    //
+    // 🎯 YOUR MISSION:
+    // 1) Define an array of mood objects (name, emoji, color, tagline)
+    // 2) Pick a random mood on each button click
+    // 3) Update body background-color with CSS transition
+    // 4) Update the emoji, name, and tagline on screen
+    // 5) Keep a running count of how many moods have been visited
+    // 6) Prevent repeating the same mood twice in a row
+    //
+    // 💡 HINT: Re-trigger CSS animations by removing and re-adding the element
+    //
+    // ────────────────────────────────────────────────────
+    // ✏️  YOUR CODE BELOW:
+    // ────────────────────────────────────────────────────
+
+
+
+
+    // ═══════════════════════════════════════════════════════
+    // 📖 ANSWER — Only peek after you've genuinely tried!
+    //
+    //
+    //
+    //
+    //
+    //
+    // ────────────────────────────────────────────────────
+
+    const moods = [
+      { name: "Energized",  emoji: "⚡", color: "#FF4500", tagline: "You can do anything. Let's GO." },
+      { name: "Calm",       emoji: "🌊", color: "#1E90FF", tagline: "Breathe in. Breathe out." },
+      { name: "Happy",      emoji: "☀️", color: "#FFD700", tagline: "Life is good today!" },
+      { name: "Mysterious", emoji: "🌙", color: "#4B0082", tagline: "Secrets lurk in the shadows..." },
+      { name: "Focused",    emoji: "🎯", color: "#228B22", tagline: "Lock in. No distractions." },
+      { name: "Romantic",   emoji: "🌹", color: "#FF69B4", tagline: "Love is in the air." },
+      { name: "Gloomy",     emoji: "🌧️", color: "#708090", tagline: "Sometimes grey skies are okay." },
+      { name: "Epic",       emoji: "🔥", color: "#8B0000", tagline: "Legends are made today." },
+    ];
+
+    let lastIndex = 1; // start as Calm (index 1)
+    let clickCount = 0;
+
+    const body         = document.body;
+    const emojiEl      = document.getElementById('mood-emoji');
+    const nameEl       = document.getElementById('mood-name');
+    const taglineEl    = document.getElementById('mood-tagline');
+    const btn          = document.getElementById('change-btn');
+    const countEl      = document.getElementById('click-count');
+
+    // Set initial color
+    body.style.backgroundColor = moods[1].color;
+
+    function pickMood() {
+      let idx;
+      // Keep picking until we get a different mood
+      do {
+        idx = Math.floor(Math.random() * moods.length);
+      } while (idx === lastIndex);
+      lastIndex = idx;
+      return moods[idx];
+    }
+
+    function triggerEmojiAnimation() {
+      // Remove and re-add the element to replay the @keyframes animation
+      emojiEl.style.animation = 'none';
+      emojiEl.offsetHeight;  // force reflow
+      emojiEl.style.animation = '';
+    }
+
+    btn.addEventListener('click', () => {
+      const mood = pickMood();
+      clickCount++;
+
+      // Update DOM
+      emojiEl.textContent   = mood.emoji;
+      nameEl.textContent    = mood.name;
+      taglineEl.textContent = mood.tagline;
+      body.style.backgroundColor = mood.color;
+
+      triggerEmojiAnimation();
+
+      countEl.textContent = `${clickCount} mood shift${clickCount === 1 ? '' : 's'} so far`;
+    });
+
+    // ═══════════════════════════════════════════════════════
+    //
+    // 📝 WHAT YOU LEARNED:
+    // ✅ CSS transitions — adding `transition` to body makes color changes smooth
+    // ✅ Replay animations — clear style, trigger reflow, restore style
+    // ✅ Avoid repeats — loop with do/while until a different index is chosen
+    //
+    // 🔗 BUILDS ON: Basic event listeners, DOM text updates
+    // 🚀 NEXT: Exercise 62 — The Character Counter
+  </script>
+</body>
+</html>

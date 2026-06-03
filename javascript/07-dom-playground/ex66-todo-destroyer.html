@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ex 66 — To-Do Destroyer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      background: #f0f4f8;
+      font-family: 'Segoe UI', sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: 3rem 1rem;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 500px;
+    }
+
+    h1 {
+      font-size: 2rem;
+      color: #1e293b;
+      margin-bottom: 0.3rem;
+    }
+
+    #task-count {
+      color: #64748b;
+      font-size: 0.9rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    #task-input {
+      flex: 1;
+      padding: 0.8rem 1rem;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    #task-input:focus { border-color: #6366f1; }
+
+    #add-btn {
+      padding: 0.8rem 1.4rem;
+      background: #6366f1;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.15s;
+    }
+
+    #add-btn:hover { background: #4f46e5; transform: translateY(-1px); }
+
+    .filters {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .filter-btn {
+      padding: 0.4rem 1rem;
+      border: 2px solid #cbd5e1;
+      border-radius: 50px;
+      background: white;
+      color: #64748b;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .filter-btn.active {
+      border-color: #6366f1;
+      background: #6366f1;
+      color: white;
+    }
+
+    #todo-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: white;
+      border-radius: 10px;
+      padding: 0.9rem 1rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      transition: opacity 0.3s, transform 0.3s;
+    }
+
+    .todo-item.hiding {
+      opacity: 0;
+      transform: translateX(40px);
+    }
+
+    .todo-item input[type=checkbox] {
+      width: 20px; height: 20px;
+      accent-color: #6366f1;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .todo-text {
+      flex: 1;
+      font-size: 1rem;
+      color: #1e293b;
+      transition: all 0.3s;
+    }
+
+    .todo-item.done .todo-text {
+      text-decoration: line-through;
+      color: #94a3b8;
+    }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      font-size: 1.2rem;
+      cursor: pointer;
+      color: #cbd5e1;
+      padding: 0.2rem 0.4rem;
+      border-radius: 6px;
+      transition: color 0.2s, background 0.2s;
+    }
+
+    .delete-btn:hover { color: #ef4444; background: #fee2e2; }
+
+    .empty-msg {
+      text-align: center;
+      color: #94a3b8;
+      padding: 2rem;
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>💥 To-Do Destroyer</h1>
+    <div id="task-count">No tasks yet. Add something!</div>
+
+    <div class="input-row">
+      <input type="text" id="task-input" placeholder="Add a task..." maxlength="100">
+      <button id="add-btn">+ Add</button>
+    </div>
+
+    <div class="filters">
+      <button class="filter-btn active" data-filter="all">All</button>
+      <button class="filter-btn" data-filter="active">Active</button>
+      <button class="filter-btn" data-filter="done">Done</button>
+    </div>
+
+    <ul id="todo-list"></ul>
+  </div>
+
+  <script>
+    // ═══════════════════════════════════════════════════════
+    // 🎯 EXERCISE 66: The To-Do Destroyer
+    // MODULE: DOM Playground | TOPIC: Dynamic Lists + Filtering
+    // ═══════════════════════════════════════════════════════
+    //
+    // 📖 THE STORY:
+    // Productivity ninjas don't just track tasks — they DESTROY them.
+    // Build a to-do list where items slide out dramatically when deleted,
+    // can be filtered by status, and always show exactly how many
+    // battles remain to be won.
+    //
+    // 🎯 YOUR MISSION:
+    // 1) Add tasks from input + button (also on Enter key)
+    // 2) Each item has checkbox, text, and delete button
+    // 3) Checkbox toggles 'done' class → strikethrough styling
+    // 4) Delete animates item out then removes it from DOM
+    // 5) Three filter buttons: All / Active / Done
+    // 6) Count remaining (not done) tasks shown at top
+    //
+    // 💡 HINT: Animate removal by adding a class, then using setTimeout to remove the element
+    //
+    // ────────────────────────────────────────────────────
+    // ✏️  YOUR CODE BELOW:
+    // ────────────────────────────────────────────────────
+
+
+
+
+    // ═══════════════════════════════════════════════════════
+    // 📖 ANSWER — Only peek after you've genuinely tried!
+    //
+    //
+    //
+    //
+    //
+    //
+    // ────────────────────────────────────────────────────
+
+    let tasks = []; // { id, text, done }
+    let filter = 'all';
+    let nextId = 1;
+
+    const input    = document.getElementById('task-input');
+    const addBtn   = document.getElementById('add-btn');
+    const listEl   = document.getElementById('todo-list');
+    const countEl  = document.getElementById('task-count');
+    const filterBtns = document.querySelectorAll('.filter-btn');
+
+    function addTask() {
+      const text = input.value.trim();
+      if (!text) return;
+      tasks.push({ id: nextId++, text, done: false });
+      input.value = '';
+      render();
+    }
+
+    function toggleTask(id) {
+      const task = tasks.find(t => t.id === id);
+      if (task) task.done = !task.done;
+      render();
+    }
+
+    function deleteTask(id, liEl) {
+      liEl.classList.add('hiding');
+      setTimeout(() => {
+        tasks = tasks.filter(t => t.id !== id);
+        render();
+      }, 300);
+    }
+
+    function render() {
+      const remaining = tasks.filter(t => !t.done).length;
+      countEl.textContent = remaining === 0 && tasks.length > 0
+        ? '🎉 All tasks destroyed!'
+        : `${remaining} task${remaining !== 1 ? 's' : ''} remaining`;
+
+      const visible = tasks.filter(t => {
+        if (filter === 'active') return !t.done;
+        if (filter === 'done')   return t.done;
+        return true;
+      });
+
+      listEl.innerHTML = '';
+
+      if (visible.length === 0) {
+        listEl.innerHTML = `<p class="empty-msg">${filter === 'done' ? 'No completed tasks yet.' : 'Nothing here!'}</p>`;
+        return;
+      }
+
+      visible.forEach(task => {
+        const li = document.createElement('li');
+        li.className = `todo-item${task.done ? ' done' : ''}`;
+        li.dataset.id = task.id;
+        li.innerHTML = `
+          <input type="checkbox" ${task.done ? 'checked' : ''}>
+          <span class="todo-text">${task.text}</span>
+          <button class="delete-btn" title="Delete">🗑️</button>
+        `;
+        li.querySelector('input').addEventListener('change', () => toggleTask(task.id));
+        li.querySelector('.delete-btn').addEventListener('click', () => deleteTask(task.id, li));
+        listEl.appendChild(li);
+      });
+    }
+
+    addBtn.addEventListener('click', addTask);
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') addTask(); });
+
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filter = btn.dataset.filter;
+        filterBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        render();
+      });
+    });
+
+    render();
+
+    // ═══════════════════════════════════════════════════════
+    //
+    // 📝 WHAT YOU LEARNED:
+    // ✅ Array as source of truth — always re-render from tasks[], never mutate DOM directly
+    // ✅ Animated deletion — add hiding class → setTimeout → splice array → re-render
+    // ✅ Filter pattern — one render() function handles all three views
+    //
+    // 🔗 BUILDS ON: Exercise 65 — toggle states; Exercise 64 — running count
+    // 🚀 NEXT: Exercise 67 — The Dark Mode Switch
+  </script>
+</body>
+</html>

@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exercise 84: The Weather Widget</title>
+  <style>
+    /* ═══════════════════════════════════════════════════════
+       🎯 EXERCISE 84: The Weather Widget
+       MODULE: API Quests | TOPIC: Fetch + Real API + UI
+       ═══════════════════════════════════════════════════════
+
+       📖 THE STORY:
+       You've been hired to build a weather widget for a travel
+       website. Visitors should type any city and instantly see
+       current conditions — temperature, humidity, wind, and a
+       description. The API is free (up to 1000 calls/day) but
+       requires a key. You'll handle loading states and errors
+       gracefully so the site never shows a broken UI.
+
+       🎯 YOUR MISSION:
+       1) Sign up at openweathermap.org → My API Keys → copy key
+       2) Paste your key where it says YOUR_API_KEY_HERE below
+       3) Build fetchWeather(city) that calls the API and returns data
+       4) Display temp (°C), feels-like, humidity, wind, description, icon
+       5) Add a °C / °F toggle that converts without re-fetching
+       6) Handle 404 (city not found) and network errors with a message
+
+       💡 HINT: icon URL format is https://openweathermap.org/img/wn/{icon}@2x.png
+    */
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 480px;
+    }
+
+    h1 {
+      text-align: center;
+      color: #fff;
+      font-size: 1.4rem;
+      margin-bottom: 24px;
+      opacity: 0.9;
+    }
+
+    .search-box {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .search-box input {
+      flex: 1;
+      padding: 12px 16px;
+      border: 2px solid rgba(255,255,255,0.2);
+      border-radius: 12px;
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .search-box input::placeholder { color: rgba(255,255,255,0.5); }
+    .search-box input:focus { border-color: rgba(255,255,255,0.5); }
+
+    .btn {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: #e94560;
+      color: #fff;
+    }
+    .btn-primary:hover { background: #c73652; transform: translateY(-1px); }
+
+    .quick-cities {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+      justify-content: center;
+    }
+
+    .city-chip {
+      padding: 6px 14px;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 20px;
+      color: rgba(255,255,255,0.8);
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+    .city-chip:hover {
+      background: rgba(255,255,255,0.2);
+      color: #fff;
+    }
+
+    .error-box {
+      background: rgba(233,69,96,0.2);
+      border: 1px solid rgba(233,69,96,0.5);
+      border-radius: 12px;
+      padding: 14px 18px;
+      color: #ff8fa3;
+      text-align: center;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    .loading {
+      text-align: center;
+      color: rgba(255,255,255,0.6);
+      padding: 24px;
+      display: none;
+    }
+
+    .spinner {
+      display: inline-block;
+      width: 28px;
+      height: 28px;
+      border: 3px solid rgba(255,255,255,0.2);
+      border-top-color: #e94560;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin-bottom: 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .weather-card {
+      background: rgba(255,255,255,0.08);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 20px;
+      padding: 28px;
+      color: #fff;
+      display: none;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 20px;
+    }
+
+    .city-name {
+      font-size: 1.6rem;
+      font-weight: 700;
+    }
+
+    .country-code {
+      font-size: 0.9rem;
+      opacity: 0.6;
+      margin-top: 2px;
+    }
+
+    .toggle-unit {
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 8px;
+      color: #fff;
+      padding: 6px 12px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: background 0.2s;
+    }
+    .toggle-unit:hover { background: rgba(255,255,255,0.25); }
+
+    .main-weather {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .weather-icon {
+      width: 80px;
+      height: 80px;
+    }
+
+    .temperature {
+      font-size: 4rem;
+      font-weight: 300;
+      line-height: 1;
+    }
+
+    .unit { font-size: 2rem; opacity: 0.7; }
+
+    .description {
+      font-size: 1.1rem;
+      opacity: 0.8;
+      text-transform: capitalize;
+      margin-top: 4px;
+    }
+
+    .details-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .detail-item {
+      background: rgba(255,255,255,0.06);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .detail-label {
+      font-size: 0.75rem;
+      opacity: 0.5;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+
+    .detail-value {
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    .setup-note {
+      background: rgba(255,193,7,0.1);
+      border: 1px solid rgba(255,193,7,0.3);
+      border-radius: 12px;
+      padding: 14px 18px;
+      color: #ffc107;
+      font-size: 0.85rem;
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+
+    .setup-note strong { display: block; margin-bottom: 4px; }
+
+    .api-key-input-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .api-key-input-row input {
+      flex: 1;
+      padding: 8px 12px;
+      border: 1px solid rgba(255,193,7,0.4);
+      border-radius: 8px;
+      background: rgba(0,0,0,0.3);
+      color: #fff;
+      font-size: 0.85rem;
+      outline: none;
+      font-family: monospace;
+    }
+
+    .btn-save-key {
+      padding: 8px 14px;
+      background: rgba(255,193,7,0.3);
+      border: 1px solid rgba(255,193,7,0.5);
+      border-radius: 8px;
+      color: #ffc107;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .btn-save-key:hover { background: rgba(255,193,7,0.4); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🌤️ Weather Widget</h1>
+
+    <div class="setup-note" id="setupNote">
+      <strong>⚙️ Setup Required</strong>
+      Get a free API key at <strong>openweathermap.org</strong> → Sign up → API keys tab (free tier: 1000 calls/day, key activates in ~2 hours after signup).
+      <div class="api-key-input-row">
+        <input type="text" id="apiKeyInput" placeholder="Paste your API key here…" />
+        <button class="btn-save-key" onclick="saveApiKey()">Save Key</button>
+      </div>
+    </div>
+
+    <div class="search-box">
+      <input type="text" id="cityInput" placeholder="Enter city name…" onkeydown="if(event.key==='Enter') searchWeather()" />
+      <button class="btn btn-primary" onclick="searchWeather()">Search</button>
+    </div>
+
+    <div class="quick-cities">
+      <span class="city-chip" onclick="quickSearch('London')">🇬🇧 London</span>
+      <span class="city-chip" onclick="quickSearch('Tokyo')">🇯🇵 Tokyo</span>
+      <span class="city-chip" onclick="quickSearch('New York')">🗽 New York</span>
+      <span class="city-chip" onclick="quickSearch('Sydney')">🦘 Sydney</span>
+      <span class="city-chip" onclick="quickSearch('Paris')">🗼 Paris</span>
+    </div>
+
+    <div class="error-box" id="errorBox"></div>
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <p>Fetching weather data…</p>
+    </div>
+
+    <div class="weather-card" id="weatherCard">
+      <div class="card-header">
+        <div>
+          <div class="city-name" id="cityName"></div>
+          <div class="country-code" id="countryCode"></div>
+        </div>
+        <button class="toggle-unit" onclick="toggleUnit()">Switch to °F</button>
+      </div>
+      <div class="main-weather">
+        <img class="weather-icon" id="weatherIcon" src="" alt="" />
+        <div>
+          <div class="temperature"><span id="tempValue">--</span><span class="unit" id="tempUnit">°C</span></div>
+          <div class="description" id="weatherDesc"></div>
+        </div>
+      </div>
+      <div class="details-grid">
+        <div class="detail-item">
+          <div class="detail-label">Feels Like</div>
+          <div class="detail-value" id="feelsLike">--</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Humidity</div>
+          <div class="detail-value" id="humidity">--</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Wind Speed</div>
+          <div class="detail-value" id="windSpeed">--</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Pressure</div>
+          <div class="detail-value" id="pressure">--</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ────────────────────────────────────────────────────
+    // ✏️  YOUR CODE BELOW — try building fetchWeather() yourself
+    //     before looking at the answer section!
+    // ────────────────────────────────────────────────────
+
+    // ANSWER ─────────────────────────────────────────────
+
+    let API_KEY = localStorage.getItem('owm_api_key') || '';
+    let currentTempC = null;
+    let isCelsius = true;
+
+    // Update UI if key already saved
+    if (API_KEY) {
+      document.getElementById('setupNote').style.display = 'none';
+      document.getElementById('apiKeyInput').value = API_KEY;
+    }
+
+    function saveApiKey() {
+      const key = document.getElementById('apiKeyInput').value.trim();
+      if (!key) return;
+      API_KEY = key;
+      localStorage.setItem('owm_api_key', key);
+      document.getElementById('setupNote').style.display = 'none';
+      showError('');
+    }
+
+    function quickSearch(city) {
+      document.getElementById('cityInput').value = city;
+      searchWeather();
+    }
+
+    function showError(msg) {
+      const box = document.getElementById('errorBox');
+      if (msg) {
+        box.textContent = msg;
+        box.style.display = 'block';
+      } else {
+        box.style.display = 'none';
+      }
+    }
+
+    function setLoading(on) {
+      document.getElementById('loading').style.display = on ? 'block' : 'none';
+      if (on) document.getElementById('weatherCard').style.display = 'none';
+    }
+
+    async function fetchWeather(city) {
+      if (!API_KEY) {
+        showError('⚠️ Please enter your OpenWeatherMap API key above first.');
+        return null;
+      }
+      const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&appid=${API_KEY}&units=metric`;
+      const response = await fetch(url);
+      if (!response.ok) {
+        if (response.status === 404) throw new Error(`City "${city}" not found. Check spelling?`);
+        if (response.status === 401) throw new Error('Invalid API key. Check your key at openweathermap.org');
+        throw new Error(`API error: ${response.status}`);
+      }
+      return response.json();
+    }
+
+    function displayWeather(data) {
+      currentTempC = data.main.temp;
+      isCelsius = true;
+
+      document.getElementById('cityName').textContent = data.name;
+      document.getElementById('countryCode').textContent = `${data.sys.country} · ${new Date().toLocaleTimeString()}`;
+      document.getElementById('weatherIcon').src = `https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png`;
+      document.getElementById('weatherIcon').alt = data.weather[0].description;
+      document.getElementById('weatherDesc').textContent = data.weather[0].description;
+      document.getElementById('humidity').textContent = `${data.main.humidity}%`;
+      document.getElementById('windSpeed').textContent = `${(data.wind.speed * 3.6).toFixed(1)} km/h`;
+      document.getElementById('pressure').textContent = `${data.main.pressure} hPa`;
+
+      updateTemperatureDisplay();
+
+      document.querySelector('.toggle-unit').textContent = 'Switch to °F';
+      document.getElementById('weatherCard').style.display = 'block';
+    }
+
+    function updateTemperatureDisplay() {
+      const temp = isCelsius ? currentTempC : (currentTempC * 9/5) + 32;
+      const feels = isCelsius ? _currentFeelsLikeC : (_currentFeelsLikeC * 9/5) + 32;
+      const unit = isCelsius ? '°C' : '°F';
+
+      document.getElementById('tempValue').textContent = Math.round(temp);
+      document.getElementById('tempUnit').textContent = unit;
+      document.getElementById('feelsLike').textContent = `${Math.round(feels)}${unit}`;
+      document.querySelector('.toggle-unit').textContent = isCelsius ? 'Switch to °F' : 'Switch to °C';
+    }
+
+    let _currentFeelsLikeC = 0;
+
+    async function searchWeather() {
+      const city = document.getElementById('cityInput').value.trim();
+      if (!city) { showError('Please enter a city name.'); return; }
+      showError('');
+      setLoading(true);
+
+      try {
+        const data = await fetchWeather(city);
+        if (!data) { setLoading(false); return; }
+        _currentFeelsLikeC = data.main.feels_like;
+        displayWeather(data);
+      } catch (err) {
+        showError('❌ ' + err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function toggleUnit() {
+      if (currentTempC === null) return;
+      isCelsius = !isCelsius;
+      updateTemperatureDisplay();
+    }
+  </script>
+
+  <!--
+  ═══════════════════════════════════════════════════════
+  📝 WHAT YOU LEARNED:
+  ✅ Real API key auth — passing keys in query strings, never in HTML publicly
+  ✅ fetch() + async/await — chaining .json() to parse the response body
+  ✅ Error handling by HTTP status — 404 vs 401 give different user messages
+  ✅ Unit conversion in the UI — store raw metric, derive °F on demand
+  ✅ localStorage — persisting the API key across page reloads
+
+  🔗 BUILDS ON: Exercise 83 — Country Explorer (fetch + display)
+  🚀 NEXT: Exercise 85 — The Crypto Ticker (auto-refresh + price alerts)
+  ═══════════════════════════════════════════════════════
+  -->
+</body>
+</html>

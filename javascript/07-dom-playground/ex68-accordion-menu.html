@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ex 68 — Accordion Menu</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      background: #f1f5f9;
+      font-family: 'Segoe UI', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 3rem 1rem;
+    }
+
+    h1 { font-size: 1.8rem; color: #1e293b; margin-bottom: 0.4rem; }
+    .subtitle { color: #64748b; margin-bottom: 2.5rem; font-size: 0.95rem; }
+
+    .accordion {
+      width: 100%;
+      max-width: 620px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .accordion-item {
+      background: white;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.08);
+    }
+
+    .accordion-header {
+      width: 100%;
+      background: none;
+      border: none;
+      padding: 1.2rem 1.5rem;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #1e293b;
+      transition: background 0.2s;
+    }
+
+    .accordion-header:hover { background: #f8fafc; }
+
+    .accordion-header.active { color: #6366f1; }
+
+    .accordion-icon {
+      font-size: 1.1rem;
+      transition: transform 0.35s ease;
+      color: #94a3b8;
+    }
+
+    .accordion-header.active .accordion-icon {
+      transform: rotate(180deg);
+      color: #6366f1;
+    }
+
+    .accordion-body {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.4s ease, padding 0.3s ease;
+    }
+
+    .accordion-body.open {
+      max-height: 300px;
+    }
+
+    .accordion-body-inner {
+      padding: 0 1.5rem 1.4rem;
+      color: #64748b;
+      line-height: 1.7;
+      font-size: 0.95rem;
+      border-top: 1px solid #f1f5f9;
+      padding-top: 1rem;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>❓ FAQ</h1>
+  <p class="subtitle">Click a question to reveal the answer. One at a time.</p>
+
+  <div class="accordion" id="accordion"></div>
+
+  <script>
+    // ═══════════════════════════════════════════════════════
+    // 🎯 EXERCISE 68: The Accordion Menu
+    // MODULE: DOM Playground | TOPIC: Smooth Animations + Exclusive Toggle
+    // ═══════════════════════════════════════════════════════
+    //
+    // 📖 THE STORY:
+    // You're building the FAQ section for a startup's landing page.
+    // The design calls for a smooth accordion effect where only one
+    // answer is visible at a time — opening a new one automatically
+    // closes the previous. The arrow icon must rotate on open.
+    //
+    // 🎯 YOUR MISSION:
+    // 1) Build accordion items from an array of FAQ objects
+    // 2) Clicking a header opens its body with smooth animation
+    // 3) Arrow icon rotates 180° when open (CSS transition)
+    // 4) Only ONE item can be open at a time
+    // 5) Clicking an open item closes it
+    // 6) Use max-height trick for smooth open/close (no JS animation)
+    //
+    // 💡 HINT: CSS max-height transition from 0 → a large px value creates smooth expand
+    //
+    // ────────────────────────────────────────────────────
+    // ✏️  YOUR CODE BELOW:
+    // ────────────────────────────────────────────────────
+
+
+
+
+    // ═══════════════════════════════════════════════════════
+    // 📖 ANSWER — Only peek after you've genuinely tried!
+    //
+    //
+    //
+    //
+    //
+    //
+    // ────────────────────────────────────────────────────
+
+    const faqs = [
+      {
+        question: "How does JavaScript handle asynchronous code?",
+        answer: "JavaScript is single-threaded but uses an event loop to handle async operations. When you use setTimeout, fetch, or Promises, the callback is sent to a task queue. Once the call stack is empty, the event loop picks up the next task and runs it."
+      },
+      {
+        question: "What's the difference between null and undefined?",
+        answer: "undefined means a variable has been declared but not assigned a value. null is an explicit assignment meaning 'no value'. typeof undefined is 'undefined', but typeof null is 'object' — a famous JavaScript quirk inherited from the language's origins."
+      },
+      {
+        question: "Why do developers use === instead of ==?",
+        answer: "Double equals (==) performs type coercion, which can cause surprising bugs: 0 == '0' is true, but 0 === '0' is false. Triple equals (===) checks both value AND type, making your comparisons predictable and your code much safer."
+      },
+      {
+        question: "What is a closure in JavaScript?",
+        answer: "A closure is when a function 'remembers' variables from its outer scope even after that scope has finished executing. This is how counter functions work — the inner function holds a reference to the outer count variable. Closures are fundamental to module patterns and data privacy."
+      },
+      {
+        question: "What's the event loop and why does it matter?",
+        answer: "The event loop is JavaScript's secret for handling concurrency. It constantly checks: 'Is the call stack empty? If so, grab the next task from the queue.' This is why async callbacks run after synchronous code finishes — they wait in the queue until the stack clears."
+      }
+    ];
+
+    const accordion = document.getElementById('accordion');
+    let openIndex = null;
+
+    faqs.forEach((faq, i) => {
+      const item = document.createElement('div');
+      item.className = 'accordion-item';
+      item.innerHTML = `
+        <button class="accordion-header" data-index="${i}">
+          <span>${faq.question}</span>
+          <span class="accordion-icon">▼</span>
+        </button>
+        <div class="accordion-body">
+          <div class="accordion-body-inner">${faq.answer}</div>
+        </div>
+      `;
+      accordion.appendChild(item);
+    });
+
+    accordion.addEventListener('click', e => {
+      const header = e.target.closest('.accordion-header');
+      if (!header) return;
+
+      const idx = parseInt(header.dataset.index);
+      const items = accordion.querySelectorAll('.accordion-item');
+
+      // Close all items first
+      items.forEach((item, i) => {
+        const h = item.querySelector('.accordion-header');
+        const b = item.querySelector('.accordion-body');
+        h.classList.remove('active');
+        b.classList.remove('open');
+      });
+
+      // If clicking the already-open one, just close it
+      if (idx === openIndex) {
+        openIndex = null;
+        return;
+      }
+
+      // Open the clicked one
+      const clickedItem = items[idx];
+      clickedItem.querySelector('.accordion-header').classList.add('active');
+      clickedItem.querySelector('.accordion-body').classList.add('open');
+      openIndex = idx;
+    });
+
+    // ═══════════════════════════════════════════════════════
+    //
+    // 📝 WHAT YOU LEARNED:
+    // ✅ max-height animation trick — smooth expand/collapse without JavaScript animation
+    // ✅ Event delegation — one listener on the parent handles clicks on all children
+    // ✅ Exclusive toggle — close all first, then selectively open one
+    //
+    // 🔗 BUILDS ON: Exercise 65 — toggle states; Exercise 66 — array to DOM
+    // 🚀 NEXT: Exercise 69 — The Dice Roller
+  </script>
+</body>
+</html>

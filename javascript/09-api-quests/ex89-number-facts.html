@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exercise 89: The Number Facts</title>
+  <style>
+    /* ═══════════════════════════════════════════════════════
+       🎯 EXERCISE 89: The Number Facts
+       MODULE: API Quests | TOPIC: Multiple endpoints + history + animation
+       ═══════════════════════════════════════════════════════
+
+       📖 THE STORY:
+       An educational trivia app wants fun number facts for kids.
+       NumbersAPI returns trivia, maths, and year facts for any
+       number. You'll build an interactive explorer: choose a
+       number, pick a fact type, see a card-flip animation as the
+       new fact arrives, and maintain a scrollable history of the
+       last 8 facts fetched so users can revisit their favourites.
+
+       🎯 YOUR MISSION:
+       1) Input field + three buttons: Trivia, Math, Year
+       2) Fetch the right endpoint for each type:
+          https://numbersapi.com/{number}/trivia?json=true
+          https://numbersapi.com/{number}/math?json=true
+          https://numbersapi.com/{number}/year?json=true
+       3) Show the fact on a card with a flip animation
+       4) "Interesting Number" button picks random 1-999 and fetches
+       5) Keep a history list of last 8 facts (newest first)
+       6) If the API is blocked by CORS, use allorigins proxy
+
+       💡 HINT: CSS card-flip uses two faces and perspective + rotateY.
+          Toggle a .flipped class to trigger the 3D rotation.
+    */
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+      color: #e2e8f0;
+      padding: 32px 16px;
+    }
+
+    .container { max-width: 640px; margin: 0 auto; }
+
+    h1 {
+      text-align: center;
+      font-size: 1.6rem;
+      color: #a78bfa;
+      margin-bottom: 28px;
+    }
+
+    /* ── Controls ── */
+    .controls {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(167,139,250,0.2);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .num-input {
+      flex: 1;
+      padding: 10px 14px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(167,139,250,0.3);
+      border-radius: 10px;
+      color: #e2e8f0;
+      font-size: 1.1rem;
+      text-align: center;
+      outline: none;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+    .num-input:focus { border-color: #a78bfa; }
+
+    .btn-random {
+      padding: 10px 16px;
+      background: rgba(167,139,250,0.15);
+      border: 1px solid rgba(167,139,250,0.35);
+      border-radius: 10px;
+      color: #a78bfa;
+      cursor: pointer;
+      font-size: 0.9rem;
+      white-space: nowrap;
+      transition: background 0.2s;
+    }
+    .btn-random:hover { background: rgba(167,139,250,0.25); }
+
+    .type-buttons {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .btn-type {
+      flex: 1;
+      padding: 10px 8px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: 2px solid transparent;
+      transition: all 0.2s;
+    }
+
+    .btn-trivia { background: rgba(99,102,241,0.2); color: #818cf8; border-color: rgba(99,102,241,0.3); }
+    .btn-trivia:hover { background: rgba(99,102,241,0.3); }
+    .btn-trivia.active { background: #4f46e5; color: #fff; border-color: #4f46e5; }
+
+    .btn-math { background: rgba(16,185,129,0.15); color: #34d399; border-color: rgba(16,185,129,0.3); }
+    .btn-math:hover { background: rgba(16,185,129,0.25); }
+    .btn-math.active { background: #059669; color: #fff; border-color: #059669; }
+
+    .btn-year { background: rgba(245,158,11,0.15); color: #fbbf24; border-color: rgba(245,158,11,0.3); }
+    .btn-year:hover { background: rgba(245,158,11,0.25); }
+    .btn-year.active { background: #d97706; color: #fff; border-color: #d97706; }
+
+    /* ── Card Flip ── */
+    .flip-wrapper {
+      perspective: 1000px;
+      height: 180px;
+      margin-bottom: 24px;
+    }
+
+    .flip-card {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.5s ease;
+    }
+
+    .flip-card.flipped { transform: rotateY(180deg); }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      border-radius: 16px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+
+    .card-front {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(167,139,250,0.25);
+    }
+
+    .card-back {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(167,139,250,0.25);
+      transform: rotateY(180deg);
+    }
+
+    .card-number {
+      font-size: 3rem;
+      font-weight: 800;
+      color: #a78bfa;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .card-prompt { color: #64748b; font-size: 0.9rem; }
+
+    .fact-type-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 10px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 12px;
+    }
+
+    .badge-trivia { background: rgba(79,70,229,0.3); color: #818cf8; }
+    .badge-math   { background: rgba(5,150,105,0.3); color: #34d399; }
+    .badge-year   { background: rgba(217,119,6,0.3);  color: #fbbf24; }
+
+    .fact-number-small {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #a78bfa;
+      margin-bottom: 10px;
+    }
+
+    .fact-text {
+      font-size: 0.95rem;
+      line-height: 1.6;
+      color: #cbd5e1;
+    }
+
+    .loading-overlay {
+      color: #64748b;
+      font-size: 0.9rem;
+    }
+
+    .spinner-small {
+      width: 24px;
+      height: 24px;
+      border: 2px solid rgba(167,139,250,0.2);
+      border-top-color: #a78bfa;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin: 0 auto 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── History ── */
+    .history-section { }
+
+    .history-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 12px;
+    }
+
+    .history-list {
+      max-height: 340px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-item {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 10px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .history-item:hover { background: rgba(255,255,255,0.06); }
+
+    .history-item-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .history-num {
+      font-weight: 700;
+      color: #a78bfa;
+      font-size: 0.95rem;
+    }
+
+    .history-text {
+      font-size: 0.82rem;
+      color: #94a3b8;
+      line-height: 1.4;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-empty {
+      text-align: center;
+      color: #334155;
+      font-size: 0.85rem;
+      padding: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🔢 Number Facts</h1>
+
+    <div class="controls">
+      <div class="input-row">
+        <input type="number" class="num-input" id="numInput"
+          value="42" min="0" max="99999" placeholder="Enter a number…" />
+        <button class="btn-random" onclick="randomNumber()">🎲 Interesting</button>
+      </div>
+      <div class="type-buttons">
+        <button class="btn-type btn-trivia" onclick="getFact('trivia')">📚 Trivia</button>
+        <button class="btn-type btn-math" onclick="getFact('math')">➗ Math</button>
+        <button class="btn-type btn-year" onclick="getFact('year')">📅 Year</button>
+      </div>
+    </div>
+
+    <div class="flip-wrapper">
+      <div class="flip-card" id="flipCard">
+        <div class="card-face card-front">
+          <div class="card-number" id="frontNumber">42</div>
+          <div class="card-prompt">Choose a fact type above ↑</div>
+        </div>
+        <div class="card-face card-back" id="cardBack">
+          <div class="card-prompt">Loading…</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="history-section">
+      <div class="history-title">📜 History (last 8)</div>
+      <div class="history-list" id="historyList">
+        <div class="history-empty">No facts fetched yet. Try a number!</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ────────────────────────────────────────────────────
+    // ✏️  YOUR CODE BELOW — try building the fact fetcher yourself!
+    // ────────────────────────────────────────────────────
+
+    // ANSWER ─────────────────────────────────────────────
+
+    let factHistory = [];
+    let isFlipped = false;
+    let isFetching = false;
+
+    const BADGE = { trivia: 'badge-trivia', math: 'badge-math', year: 'badge-year' };
+    const BADGE_LABEL = { trivia: '📚 Trivia', math: '➗ Math', year: '📅 Year' };
+    const PROXY = 'https://api.allorigins.win/get?url=';
+
+    function randomNumber() {
+      const n = Math.floor(Math.random() * 999) + 1;
+      document.getElementById('numInput').value = n;
+    }
+
+    function setActiveBtn(type) {
+      document.querySelectorAll('.btn-type').forEach(b => {
+        b.className = b.className.replace(' active', '');
+      });
+      const map = { trivia: '.btn-trivia', math: '.btn-math', year: '.btn-year' };
+      document.querySelector(map[type]).classList.add('active');
+    }
+
+    function setCardContent(number, type, text) {
+      const back = document.getElementById('cardBack');
+      back.innerHTML = `
+        <span class="fact-type-badge ${BADGE[type]}">${BADGE_LABEL[type]}</span>
+        <div class="fact-number-small">${number}</div>
+        <div class="fact-text">${text}</div>
+      `;
+    }
+
+    function setLoadingCard() {
+      const back = document.getElementById('cardBack');
+      back.innerHTML = `
+        <div class="loading-overlay">
+          <div class="spinner-small"></div>
+          Fetching fact…
+        </div>
+      `;
+    }
+
+    async function getFact(type) {
+      if (isFetching) return;
+      const numVal = document.getElementById('numInput').value;
+      const number = parseInt(numVal, 10);
+      if (isNaN(number)) {
+        alert('Please enter a valid number.');
+        return;
+      }
+
+      isFetching = true;
+      setActiveBtn(type);
+
+      // Prepare back face with spinner before flipping
+      setLoadingCard();
+
+      // Determine which face to show / flip to
+      const card = document.getElementById('flipCard');
+      const frontNumber = document.getElementById('frontNumber');
+
+      // Always flip back then front to reset (for repeat queries)
+      if (isFlipped) {
+        card.classList.remove('flipped');
+        await new Promise(r => setTimeout(r, 520));
+        isFlipped = false;
+        frontNumber.textContent = number;
+        setLoadingCard();
+      } else {
+        frontNumber.textContent = number;
+      }
+
+      // Flip to back to show loading
+      card.classList.add('flipped');
+      isFlipped = true;
+
+      try {
+        const apiUrl = `https://numbersapi.com/${number}/${type}?json=true`;
+        const proxyRes = await fetch(PROXY + encodeURIComponent(apiUrl));
+        if (!proxyRes.ok) throw new Error('Proxy error');
+        const wrapper = await proxyRes.json();
+        const data = JSON.parse(wrapper.contents);
+
+        const factText = data.text || 'No fact found for this number + type combo.';
+        setCardContent(number, type, factText);
+        addToHistory(number, type, factText);
+      } catch (err) {
+        setCardContent(number, type, 'Could not fetch fact. The API or proxy may be down.');
+      } finally {
+        isFetching = false;
+      }
+    }
+
+    function addToHistory(number, type, text) {
+      factHistory.unshift({ number, type, text });
+      if (factHistory.length > 8) factHistory.pop();
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const list = document.getElementById('historyList');
+      if (!factHistory.length) {
+        list.innerHTML = '<div class="history-empty">No facts fetched yet. Try a number!</div>';
+        return;
+      }
+      list.innerHTML = factHistory.map((item, i) => `
+        <div class="history-item" onclick="replayFact(${i})">
+          <div class="history-item-header">
+            <span class="history-num">${item.number}</span>
+            <span class="fact-type-badge ${BADGE[item.type]}">${BADGE_LABEL[item.type]}</span>
+          </div>
+          <div class="history-text">${item.text}</div>
+        </div>
+      `).join('');
+    }
+
+    function replayFact(i) {
+      const item = factHistory[i];
+      const card = document.getElementById('flipCard');
+      document.getElementById('numInput').value = item.number;
+      setActiveBtn(item.type);
+      setCardContent(item.number, item.type, item.text);
+
+      if (!isFlipped) {
+        card.classList.add('flipped');
+        isFlipped = true;
+      }
+    }
+  </script>
+
+  <!--
+  ═══════════════════════════════════════════════════════
+  📝 WHAT YOU LEARNED:
+  ✅ CSS 3D card flip — perspective + transform-style: preserve-3d + backface-visibility
+  ✅ Multiple endpoint patterns — swapping URL segments to get different fact types
+  ✅ History array management — unshift to prepend, slice/pop to limit length
+  ✅ Animation sequencing with await — waiting for a flip to finish before re-flipping
+  ✅ CORS proxy fallback — using allorigins.win when direct API calls are blocked
+
+  🔗 BUILDS ON: Exercise 88 — ISS Tracker (CORS proxy pattern)
+  🚀 NEXT: Exercise 90 — The POST Request (GET, POST, PUT, DELETE)
+  ═══════════════════════════════════════════════════════
+  -->
+</body>
+</html>

@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ex 62 — Character Counter</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #1a1a2e;
+      font-family: 'Segoe UI', sans-serif;
+      padding: 2rem;
+    }
+
+    .card {
+      background: #16213e;
+      border-radius: 16px;
+      padding: 2.5rem;
+      width: 100%;
+      max-width: 540px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+
+    h1 {
+      color: #e0e0e0;
+      font-size: 1.4rem;
+      margin-bottom: 0.4rem;
+    }
+
+    p.subtitle {
+      color: #777;
+      font-size: 0.9rem;
+      margin-bottom: 1.5rem;
+    }
+
+    textarea {
+      width: 100%;
+      height: 180px;
+      background: #0f3460;
+      border: 2px solid #1a4a8a;
+      border-radius: 10px;
+      color: #e0e0e0;
+      font-size: 1rem;
+      padding: 1rem;
+      resize: none;
+      outline: none;
+      font-family: inherit;
+      transition: border-color 0.3s;
+    }
+
+    textarea:focus {
+      border-color: #4fc3f7;
+    }
+
+    .counter-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 0.75rem;
+    }
+
+    #count-display {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #4fc3f7;
+      transition: color 0.3s;
+    }
+
+    #count-display.warn { color: #FFD700; }
+    #count-display.danger { color: #FF5252; }
+
+    #progress-bar-wrap {
+      flex: 1;
+      height: 6px;
+      background: #0f3460;
+      border-radius: 999px;
+      margin: 0 1rem;
+      overflow: hidden;
+    }
+
+    #progress-bar {
+      height: 100%;
+      width: 0%;
+      background: #4fc3f7;
+      border-radius: 999px;
+      transition: width 0.2s, background 0.3s;
+    }
+
+    #progress-bar.warn { background: #FFD700; }
+    #progress-bar.danger { background: #FF5252; }
+
+    #status-msg {
+      font-size: 0.8rem;
+      color: #777;
+      margin-top: 0.4rem;
+      min-height: 1.2em;
+    }
+
+    #submit-btn {
+      width: 100%;
+      margin-top: 1.2rem;
+      padding: 0.85rem;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #4fc3f7, #0288d1);
+      color: white;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.3s, transform 0.15s;
+    }
+
+    #submit-btn:hover:not(:disabled) { transform: translateY(-2px); }
+    #submit-btn:active:not(:disabled) { transform: translateY(0); }
+    #submit-btn:disabled {
+      background: #333;
+      color: #666;
+      cursor: not-allowed;
+      opacity: 0.7;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    .shaking { animation: shake 0.4s ease; }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h1>📨 Tweet Composer</h1>
+    <p class="subtitle">Say something brilliant — in 280 characters or fewer.</p>
+
+    <textarea id="tweet-box" placeholder="What's happening?"></textarea>
+
+    <div class="counter-bar">
+      <span id="count-display">280</span>
+      <div id="progress-bar-wrap">
+        <div id="progress-bar"></div>
+      </div>
+      <span style="color:#777; font-size:0.85rem;">/ 280</span>
+    </div>
+
+    <div id="status-msg"></div>
+
+    <button id="submit-btn">Post Tweet</button>
+  </div>
+
+  <script>
+    // ═══════════════════════════════════════════════════════
+    // 🎯 EXERCISE 62: The Character Counter
+    // MODULE: DOM Playground | TOPIC: Input Events + Dynamic Styling
+    // ═══════════════════════════════════════════════════════
+    //
+    // 📖 THE STORY:
+    // You're cloning Twitter's tweet composer for a portfolio project.
+    // The counter must count down from 280 in real time, change color
+    // as the user approaches the limit, shake dramatically near the edge,
+    // and prevent posting when over the limit.
+    //
+    // 🎯 YOUR MISSION:
+    // 1) Listen for 'input' event on the textarea
+    // 2) Calculate remaining = MAX - currentLength
+    // 3) Update the counter display and progress bar width
+    // 4) At 50 remaining → yellow; at 20 → red; at 10 → shake animation
+    // 5) Disable submit button when remaining < 0 (over limit)
+    // 6) Show a helpful status message
+    //
+    // 💡 HINT: Use classList.add/remove to toggle color classes
+    //
+    // ────────────────────────────────────────────────────
+    // ✏️  YOUR CODE BELOW:
+    // ────────────────────────────────────────────────────
+
+
+
+
+    // ═══════════════════════════════════════════════════════
+    // 📖 ANSWER — Only peek after you've genuinely tried!
+    //
+    //
+    //
+    //
+    //
+    //
+    // ────────────────────────────────────────────────────
+
+    const MAX = 280;
+    const textarea    = document.getElementById('tweet-box');
+    const countEl     = document.getElementById('count-display');
+    const progressBar = document.getElementById('progress-bar');
+    const statusMsg   = document.getElementById('status-msg');
+    const submitBtn   = document.getElementById('submit-btn');
+
+    let shakeTimeout = null;
+
+    textarea.addEventListener('input', updateCounter);
+
+    function updateCounter() {
+      const len       = textarea.value.length;
+      const remaining = MAX - len;
+      const pct       = Math.min((len / MAX) * 100, 100);
+
+      // Update counter text
+      countEl.textContent = remaining;
+
+      // Update progress bar width
+      progressBar.style.width = pct + '%';
+
+      // Color classes
+      countEl.classList.remove('warn', 'danger');
+      progressBar.classList.remove('warn', 'danger');
+
+      if (remaining <= 0) {
+        countEl.classList.add('danger');
+        progressBar.classList.add('danger');
+        statusMsg.textContent = `⛔ ${Math.abs(remaining)} characters over the limit!`;
+        submitBtn.disabled = true;
+      } else if (remaining <= 20) {
+        countEl.classList.add('danger');
+        progressBar.classList.add('danger');
+        statusMsg.textContent = '🚨 Almost at the limit!';
+        submitBtn.disabled = false;
+        triggerShake();
+      } else if (remaining <= 50) {
+        countEl.classList.add('warn');
+        progressBar.classList.add('warn');
+        statusMsg.textContent = '⚠️ Getting close...';
+        submitBtn.disabled = false;
+      } else {
+        statusMsg.textContent = '';
+        submitBtn.disabled = len === 0;
+      }
+    }
+
+    function triggerShake() {
+      if (shakeTimeout) return; // don't stack shakes
+      countEl.classList.add('shaking');
+      shakeTimeout = setTimeout(() => {
+        countEl.classList.remove('shaking');
+        shakeTimeout = null;
+      }, 400);
+    }
+
+    submitBtn.addEventListener('click', () => {
+      alert(`Tweet posted! "${textarea.value.slice(0,40)}..."`);
+      textarea.value = '';
+      updateCounter();
+    });
+
+    // Initial state
+    submitBtn.disabled = true;
+
+    // ═══════════════════════════════════════════════════════
+    //
+    // 📝 WHAT YOU LEARNED:
+    // ✅ 'input' event — fires on every keystroke, paste, and cut
+    // ✅ Dynamic class toggling — classList.add/remove for state-based styling
+    // ✅ Shake animation — CSS @keyframes + brief class add/remove with setTimeout
+    //
+    // 🔗 BUILDS ON: Exercise 61 — DOM updates + CSS classes
+    // 🚀 NEXT: Exercise 63 — The RGB Color Mixer
+  </script>
+</body>
+</html>

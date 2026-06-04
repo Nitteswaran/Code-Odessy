@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ex110 — Translator Bot</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #0c0c1d, #1a1a40);
+    display: flex; flex-direction: column; align-items: center;
+    padding: 36px 20px; color: white;
+  }
+  h1 { font-size: 1.7rem; margin-bottom: 6px; }
+  .subtitle { color: rgba(255,255,255,0.5); font-size: 0.88rem; margin-bottom: 32px; }
+  .input-card {
+    background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px; padding: 28px; width: 100%; max-width: 620px; margin-bottom: 24px;
+  }
+  .label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px; color: rgba(255,255,255,0.5); margin-bottom: 8px; }
+  textarea {
+    width: 100%; padding: 14px 16px; border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08);
+    color: white; font-size: 0.95rem; resize: none; min-height: 100px; outline: none;
+    font-family: inherit; line-height: 1.6; margin-bottom: 16px;
+  }
+  textarea::placeholder { color: rgba(255,255,255,0.35); }
+  textarea:focus { border-color: rgba(255,255,255,0.5); }
+  .lang-row { display: flex; gap: 12px; margin-bottom: 16px; align-items: center; }
+  .lang-row label { font-size: 0.82rem; color: rgba(255,255,255,0.6); flex-shrink: 0; }
+  select {
+    flex: 1; padding: 11px 14px; border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.1);
+    color: white; font-size: 0.88rem; outline: none; cursor: pointer;
+    appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='white' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 12px center;
+    padding-right: 32px;
+  }
+  select option { background: #1a1a40; }
+  select:focus { border-color: rgba(255,255,255,0.5); }
+  .btn-translate {
+    width: 100%; padding: 14px; border-radius: 12px; border: none;
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    color: white; font-size: 1rem; font-weight: 700; cursor: pointer;
+    transition: opacity 0.2s, transform 0.15s;
+  }
+  .btn-translate:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-translate:disabled { opacity: 0.5; cursor: default; transform: none; }
+  .loading { text-align: center; padding: 30px; display: none; }
+  .spinner {
+    width: 36px; height: 36px; border: 3px solid rgba(255,255,255,0.15);
+    border-top-color: #7c3aed; border-radius: 50%;
+    animation: spin 0.8s linear infinite; margin: 0 auto 10px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .result-card {
+    background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px; overflow: hidden; width: 100%; max-width: 620px;
+    display: none; animation: fadeUp 0.4s;
+  }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
+  .result-header {
+    background: rgba(124,58,237,0.2); padding: 14px 24px;
+    display: flex; align-items: center; gap: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+  .lang-flag { font-size: 1.4rem; }
+  .lang-name { font-size: 0.9rem; font-weight: 700; color: #c4b5fd; }
+
+  .result-section {
+    padding: 20px 24px;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+  }
+  .result-section:last-child { border: none; }
+  .rs-label {
+    font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px;
+    color: rgba(255,255,255,0.4); margin-bottom: 8px;
+  }
+  .translation-text {
+    font-size: 1.4rem; font-weight: 700; color: white; line-height: 1.5;
+  }
+  .pronunciation-text {
+    font-size: 1rem; color: #a78bfa; font-style: italic; line-height: 1.6;
+  }
+  .vocab-grid { display: flex; flex-direction: column; gap: 8px; }
+  .vocab-item {
+    display: flex; gap: 12px; align-items: flex-start;
+    background: rgba(255,255,255,0.05); padding: 10px 14px;
+    border-radius: 10px;
+  }
+  .vocab-word { font-weight: 700; color: #c4b5fd; font-size: 0.9rem; min-width: 100px; }
+  .vocab-meaning { font-size: 0.88rem; color: rgba(255,255,255,0.7); line-height: 1.5; }
+  .error-msg {
+    background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.3);
+    border-radius: 10px; padding: 14px; color: #fca5a5;
+    max-width: 620px; width: 100%; text-align: center; display: none;
+  }
+  .quick-phrases { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .quick-btn {
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15);
+    color: rgba(255,255,255,0.7); padding: 5px 12px; border-radius: 20px;
+    font-size: 0.78rem; cursor: pointer; transition: all 0.2s;
+    font-family: inherit;
+  }
+  .quick-btn:hover { background: rgba(255,255,255,0.15); color: white; }
+</style>
+</head>
+<body>
+<h1>🌍 Translator Bot</h1>
+<p class="subtitle">Translate text with pronunciation guide and vocabulary breakdown</p>
+
+<div class="input-card">
+  <div class="label">Text to Translate</div>
+  <textarea id="textInput" placeholder="Enter text to translate…" rows="3">Hello, how are you? I hope you're having a wonderful day!</textarea>
+
+  <div class="label" style="margin-bottom:6px">Quick phrases:</div>
+  <div class="quick-phrases">
+    <button class="quick-btn" onclick="setPhrase('Hello, nice to meet you!')">Hello!</button>
+    <button class="quick-btn" onclick="setPhrase('Where is the bathroom?')">Where is the bathroom?</button>
+    <button class="quick-btn" onclick="setPhrase('I would like to order food please.')">Order food</button>
+    <button class="quick-btn" onclick="setPhrase('Thank you very much!')">Thank you!</button>
+  </div>
+
+  <div class="lang-row">
+    <label>Translate to:</label>
+    <select id="langSelect">
+      <option value="Spanish">🇪🇸 Spanish</option>
+      <option value="French">🇫🇷 French</option>
+      <option value="German">🇩🇪 German</option>
+      <option value="Japanese">🇯🇵 Japanese</option>
+      <option value="Arabic">🇸🇦 Arabic</option>
+      <option value="Portuguese">🇧🇷 Portuguese</option>
+      <option value="Mandarin Chinese">🇨🇳 Mandarin</option>
+      <option value="Hindi">🇮🇳 Hindi</option>
+      <option value="Korean">🇰🇷 Korean</option>
+      <option value="Italian">🇮🇹 Italian</option>
+    </select>
+  </div>
+  <button class="btn-translate" id="btnTranslate" onclick="translate()">Translate 🌍</button>
+</div>
+
+<div class="loading" id="loading"><div class="spinner"></div><div>Translating…</div></div>
+<div class="error-msg" id="errorMsg"></div>
+
+<div class="result-card" id="resultCard">
+  <div class="result-header">
+    <div class="lang-flag" id="langFlag"></div>
+    <div class="lang-name" id="langNameHeader"></div>
+  </div>
+  <div class="result-section">
+    <div class="rs-label">Translation</div>
+    <div class="translation-text" id="translationText"></div>
+  </div>
+  <div class="result-section">
+    <div class="rs-label">Pronunciation / Phonetic Guide</div>
+    <div class="pronunciation-text" id="pronunciationText"></div>
+  </div>
+  <div class="result-section">
+    <div class="rs-label">Key Vocabulary</div>
+    <div class="vocab-grid" id="vocabGrid"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// 🔑 SETUP: Get your free API key at console.anthropic.com
+// Replace YOUR_API_KEY_HERE below with your key
+// ═══════════════════════════════════════════════════════
+const API_KEY = "YOUR_API_KEY_HERE";
+const MODEL = "claude-haiku-4-5";
+
+async function callClaude(messages, systemPrompt = "You are a helpful assistant.") {
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": API_KEY,
+      "anthropic-version": "2023-06-01",
+      "anthropic-dangerous-direct-browser-access": "true"
+    },
+    body: JSON.stringify({ model: MODEL, max_tokens: 1024, system: systemPrompt, messages })
+  });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  return data.content[0].text;
+}
+
+const LANG_FLAGS = {
+  'Spanish': '🇪🇸', 'French': '🇫🇷', 'German': '🇩🇪', 'Japanese': '🇯🇵',
+  'Arabic': '🇸🇦', 'Portuguese': '🇧🇷', 'Mandarin Chinese': '🇨🇳',
+  'Hindi': '🇮🇳', 'Korean': '🇰🇷', 'Italian': '🇮🇹'
+};
+
+function setPhrase(text) {
+  document.getElementById('textInput').value = text;
+}
+
+function parseTranslation(text) {
+  const result = { translation: '', pronunciation: '', vocab: [] };
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+  for (const line of lines) {
+    if (line.startsWith('TRANSLATION:')) result.translation = line.replace('TRANSLATION:', '').trim();
+    if (line.startsWith('PRONUNCIATION:')) result.pronunciation = line.replace('PRONUNCIATION:', '').trim();
+    if (line.startsWith('VOCABULARY:')) {
+      const vocabRaw = line.replace('VOCABULARY:', '').trim();
+      // Parse "word: meaning, word: meaning"
+      vocabRaw.split(/[,;]/).forEach(item => {
+        const parts = item.split(/[:\-—]/);
+        if (parts.length >= 2) {
+          result.vocab.push({ word: parts[0].trim(), meaning: parts.slice(1).join(':').trim() });
+        }
+      });
+    }
+  }
+  return result;
+}
+
+async function translate() {
+  const text = document.getElementById('textInput').value.trim();
+  const lang = document.getElementById('langSelect').value;
+  if (!text) return;
+
+  document.getElementById('btnTranslate').disabled = true;
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('resultCard').style.display = 'none';
+  document.getElementById('errorMsg').style.display = 'none';
+
+  const prompt = `Translate the following text to ${lang}. Provide:
+
+TRANSLATION: [the translated text]
+PRONUNCIATION: [romanization or phonetic pronunciation guide to help an English speaker say it]
+VOCABULARY: [3 key words from the translation in format: word1: meaning1, word2: meaning2, word3: meaning3]
+
+Text to translate: "${text}"`;
+
+  try {
+    const response = await callClaude([{ role: 'user', content: prompt }]);
+    const parsed = parseTranslation(response);
+
+    // Fallback: if parsing didn't work well, show raw
+    if (!parsed.translation) {
+      const lines = response.split('\n').filter(l => l.trim());
+      parsed.translation = lines[0] || response;
+    }
+
+    document.getElementById('langFlag').textContent = LANG_FLAGS[lang] || '🌐';
+    document.getElementById('langNameHeader').textContent = lang;
+    document.getElementById('translationText').textContent = parsed.translation;
+    document.getElementById('pronunciationText').textContent = parsed.pronunciation || '(See translation above)';
+
+    if (parsed.vocab.length > 0) {
+      document.getElementById('vocabGrid').innerHTML = parsed.vocab.map(v => `
+        <div class="vocab-item">
+          <span class="vocab-word">${v.word}</span>
+          <span class="vocab-meaning">${v.meaning}</span>
+        </div>
+      `).join('');
+    } else {
+      document.getElementById('vocabGrid').innerHTML =
+        '<div class="vocab-item"><span class="vocab-meaning">Vocabulary breakdown unavailable for this translation.</span></div>';
+    }
+
+    document.getElementById('resultCard').style.display = 'block';
+  } catch (e) {
+    document.getElementById('errorMsg').textContent = '⚠️ Error: ' + e.message;
+    document.getElementById('errorMsg').style.display = 'block';
+  } finally {
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('btnTranslate').disabled = false;
+  }
+}
+</script>
+</body>
+</html>

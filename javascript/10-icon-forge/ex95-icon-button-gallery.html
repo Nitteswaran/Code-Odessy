@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ex95 — Icon Button Gallery</title>
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    background: #0f172a;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 36px 20px;
+    color: #e2e8f0;
+  }
+  h1 { font-size: 1.5rem; color: #e2e8f0; margin-bottom: 6px; }
+  p { color: #64748b; font-size: 0.85rem; margin-bottom: 36px; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    width: 100%;
+    max-width: 520px;
+    margin-bottom: 40px;
+  }
+  .btn-card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 16px;
+    padding: 20px 12px;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    cursor: pointer; position: relative;
+    transition: background 0.2s, border-color 0.2s, transform 0.15s;
+    user-select: none;
+  }
+  .btn-card:hover { background: #263548; border-color: #475569; transform: translateY(-2px); }
+  .btn-card:active { transform: scale(0.96); }
+  .btn-card svg { width: 28px; height: 28px; stroke: #94a3b8; transition: stroke 0.2s; }
+  .btn-card:hover svg { stroke: #7c3aed; }
+  .btn-card.active svg { stroke: #a78bfa; }
+  .btn-label { font-size: 0.7rem; color: #64748b; text-align: center; font-weight: 600; letter-spacing: 0.3px; }
+
+  /* Specific active colors */
+  .btn-card.heart-filled svg  { stroke: #ef4444; fill: #ef4444; }
+  .btn-card.bookmarked svg    { stroke: #3b82f6; fill: #3b82f6; }
+  .btn-card.dark-mode { background: #030712; border-color: #1e293b; }
+  .btn-card.dark-mode svg { stroke: #fbbf24; }
+  .btn-card.playing svg   { stroke: #22c55e; }
+
+  /* Tooltip */
+  .tooltip {
+    position: absolute; bottom: calc(100% + 8px); left: 50%;
+    transform: translateX(-50%);
+    background: #334155; color: #e2e8f0; font-size: 0.72rem;
+    padding: 4px 10px; border-radius: 6px; white-space: nowrap;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  }
+  .btn-card:hover .tooltip { opacity: 1; }
+
+  /* Counter badge */
+  .badge {
+    position: absolute; top: 10px; right: 10px;
+    background: #ef4444; color: white; font-size: 0.65rem;
+    font-weight: 700; min-width: 18px; height: 18px;
+    border-radius: 9px; display: flex; align-items: center; justify-content: center;
+    padding: 0 4px;
+  }
+
+  /* Shuffle list */
+  .shuffle-list {
+    background: #1e293b; border: 1px solid #334155; border-radius: 12px;
+    padding: 16px 20px; max-width: 520px; width: 100%; margin-bottom: 20px;
+  }
+  .shuffle-list h3 { font-size: 0.75rem; color: #64748b; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+  .shuffle-list ol { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .shuffle-list li {
+    background: #263548; border-radius: 8px; padding: 8px 12px;
+    font-size: 0.88rem; color: #cbd5e1; transition: all 0.3s;
+    counter-increment: none;
+  }
+
+  /* Toast */
+  #toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: #1e293b; border: 1px solid #334155; color: #e2e8f0;
+    padding: 12px 24px; border-radius: 12px; font-size: 0.9rem; font-weight: 600;
+    opacity: 0; transition: all 0.3s; pointer-events: none; z-index: 999;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Trash list */
+  .trash-list {
+    background: #1e293b; border: 1px solid #334155; border-radius: 12px;
+    padding: 14px 20px; max-width: 520px; width: 100%;
+  }
+  .trash-list h3 { font-size: 0.75rem; color: #64748b; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+  .trash-item { font-size: 0.85rem; color: #94a3b8; padding: 5px 0; border-bottom: 1px solid #263548; }
+  .trash-item:last-child { border: none; }
+  .trash-empty { color: #475569; font-size: 0.85rem; font-style: italic; }
+</style>
+</head>
+<body>
+<h1>🎛️ Icon Button Gallery</h1>
+<p>Each button does something interactive — hover for tooltip</p>
+
+<div class="grid" id="btnGrid">
+  <!-- 1: Play/Pause -->
+  <div class="btn-card" id="btn-play" onclick="togglePlay()">
+    <i data-lucide="play" id="playIcon"></i>
+    <span class="btn-label">Play / Pause</span>
+    <span class="tooltip">Toggle playback</span>
+  </div>
+  <!-- 2: Dark/Light -->
+  <div class="btn-card" id="btn-mode" onclick="toggleMode()">
+    <i data-lucide="sun" id="modeIcon"></i>
+    <span class="btn-label">Light / Dark</span>
+    <span class="tooltip">Toggle theme</span>
+  </div>
+  <!-- 3: Shuffle -->
+  <div class="btn-card" id="btn-shuffle" onclick="shuffleList()">
+    <i data-lucide="shuffle"></i>
+    <span class="btn-label">Shuffle List</span>
+    <span class="tooltip">Randomize order</span>
+  </div>
+  <!-- 4: Copy/Check -->
+  <div class="btn-card" id="btn-copy" onclick="copyText()">
+    <i data-lucide="copy" id="copyIcon"></i>
+    <span class="btn-label">Copy Text</span>
+    <span class="tooltip">Copy to clipboard</span>
+  </div>
+  <!-- 5: Heart -->
+  <div class="btn-card" id="btn-heart" onclick="toggleHeart()">
+    <i data-lucide="heart" id="heartIcon"></i>
+    <span class="badge" id="heartCount">0</span>
+    <span class="btn-label">Like</span>
+    <span class="tooltip">Give a like</span>
+  </div>
+  <!-- 6: Bookmark -->
+  <div class="btn-card" id="btn-bookmark" onclick="toggleBookmark()">
+    <i data-lucide="bookmark" id="bookmarkIcon"></i>
+    <span class="btn-label">Bookmark</span>
+    <span class="tooltip">Save for later</span>
+  </div>
+  <!-- 7: Bell -->
+  <div class="btn-card" id="btn-bell" onclick="toggleBell()">
+    <i data-lucide="bell" id="bellIcon"></i>
+    <span class="btn-label">Notifications</span>
+    <span class="tooltip">Toggle alerts</span>
+  </div>
+  <!-- 8: Download -->
+  <div class="btn-card" id="btn-dl" onclick="doDownload()">
+    <i data-lucide="download"></i>
+    <span class="btn-label">Download</span>
+    <span class="tooltip">Save file</span>
+  </div>
+  <!-- 9: Trash -->
+  <div class="btn-card" id="btn-trash" onclick="clearList()">
+    <i data-lucide="trash-2"></i>
+    <span class="btn-label">Clear List</span>
+    <span class="tooltip">Delete all items</span>
+  </div>
+</div>
+
+<div class="shuffle-list">
+  <h3>Shuffle me ↑ (Button 3)</h3>
+  <ol id="shuffleItems">
+    <li>🍕 Pizza</li>
+    <li>🍣 Sushi</li>
+    <li>🌮 Tacos</li>
+    <li>🍜 Ramen</li>
+    <li>🥗 Salad</li>
+  </ol>
+</div>
+
+<div class="trash-list" style="margin-top:16px">
+  <h3>Trash list ↑ (Button 9)</h3>
+  <div id="trashItems">
+    <div class="trash-item">Task A — Write unit tests</div>
+    <div class="trash-item">Task B — Deploy to staging</div>
+    <div class="trash-item">Task C — Review PR #42</div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+lucide.createIcons();
+
+// State
+let isPlaying = false;
+let isDark = true;
+let heartCount = 0;
+let isBookmarked = false;
+let bellOn = true;
+let copyTimeout = null;
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function reIcon(el, name) {
+  el.setAttribute('data-lucide', name);
+  lucide.createIcons();
+}
+
+// 1: Play/Pause
+function togglePlay() {
+  isPlaying = !isPlaying;
+  const card = document.getElementById('btn-play');
+  card.classList.toggle('playing', isPlaying);
+  reIcon(document.querySelector('#btn-play i'), isPlaying ? 'pause' : 'play');
+  showToast(isPlaying ? '▶ Playing…' : '⏸ Paused');
+}
+
+// 2: Dark/Light mode
+function toggleMode() {
+  isDark = !isDark;
+  document.body.style.background = isDark ? '#0f172a' : '#f1f5f9';
+  document.body.style.color = isDark ? '#e2e8f0' : '#1e293b';
+  const card = document.getElementById('btn-mode');
+  card.classList.toggle('dark-mode', !isDark);
+  reIcon(document.querySelector('#btn-mode i'), isDark ? 'sun' : 'moon');
+}
+
+// 3: Shuffle
+function shuffleList() {
+  const ul = document.getElementById('shuffleItems');
+  const items = Array.from(ul.children);
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    ul.appendChild(items[j]);
+    items.splice(j, 1, items[i]);
+  }
+  showToast('🔀 Shuffled!');
+}
+
+// 4: Copy
+function copyText() {
+  if (copyTimeout) return;
+  navigator.clipboard.writeText('Hello World').catch(() => {});
+  reIcon(document.querySelector('#btn-copy'), 'check');
+  showToast('✅ "Hello World" copied!');
+  copyTimeout = setTimeout(() => {
+    reIcon(document.querySelector('#btn-copy'), 'copy');
+    copyTimeout = null;
+  }, 2000);
+}
+
+// 5: Heart
+function toggleHeart() {
+  heartCount++;
+  document.getElementById('heartCount').textContent = heartCount;
+  const card = document.getElementById('btn-heart');
+  card.classList.toggle('heart-filled');
+}
+
+// 6: Bookmark
+function toggleBookmark() {
+  isBookmarked = !isBookmarked;
+  const card = document.getElementById('btn-bookmark');
+  card.classList.toggle('bookmarked', isBookmarked);
+  showToast(isBookmarked ? '🔖 Bookmarked!' : 'Bookmark removed');
+}
+
+// 7: Bell
+function toggleBell() {
+  bellOn = !bellOn;
+  reIcon(document.querySelector('#btn-bell i'), bellOn ? 'bell' : 'bell-off');
+  showToast(bellOn ? '🔔 Notifications on' : '🔕 Notifications off');
+}
+
+// 8: Download
+function doDownload() {
+  showToast('✅ Saved!');
+}
+
+// 9: Trash
+function clearList() {
+  const el = document.getElementById('trashItems');
+  if (el.querySelector('.trash-item')) {
+    el.innerHTML = '<div class="trash-empty">List cleared!</div>';
+    showToast('🗑️ List cleared');
+  }
+}
+</script>
+</body>
+</html>

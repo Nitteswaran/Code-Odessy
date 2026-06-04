@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ex105 — Debate Bot</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    background: #0f0f23;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 36px 20px; color: white;
+  }
+  h1 { font-size: 1.7rem; margin-bottom: 6px; }
+  .subtitle { color: rgba(255,255,255,0.5); font-size: 0.88rem; margin-bottom: 32px; }
+  .input-card {
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px; padding: 28px; width: 100%; max-width: 740px; margin-bottom: 24px;
+  }
+  .topic-label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; color: rgba(255,255,255,0.5); margin-bottom: 10px; }
+  input[type="text"] {
+    width: 100%; padding: 14px 16px; border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08);
+    color: white; font-size: 1rem; outline: none; font-family: inherit; margin-bottom: 16px;
+  }
+  input::placeholder { color: rgba(255,255,255,0.35); }
+  input:focus { border-color: rgba(255,255,255,0.5); }
+  .btn-row { display: flex; gap: 12px; flex-wrap: wrap; }
+  button {
+    flex: 1; min-width: 140px; padding: 13px 20px; border-radius: 12px; border: none;
+    font-size: 0.92rem; font-weight: 700; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-for    { background: #16a34a; color: white; }
+  .btn-for:hover    { background: #15803d; transform: translateY(-1px); }
+  .btn-against { background: #dc2626; color: white; }
+  .btn-against:hover { background: #b91c1c; transform: translateY(-1px); }
+  .btn-both   { background: rgba(255,255,255,0.1); color: white; border: 1px solid rgba(255,255,255,0.2); flex: 2; }
+  .btn-both:hover { background: rgba(255,255,255,0.2); transform: translateY(-1px); }
+  button:disabled { opacity: 0.5; cursor: default; transform: none !important; }
+  .debate-layout {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+    width: 100%; max-width: 740px;
+  }
+  .side-card {
+    border-radius: 16px; padding: 24px; display: none;
+    animation: fadeIn 0.4s;
+  }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
+  .side-for     { background: rgba(22,163,74,0.15); border: 1px solid rgba(22,163,74,0.3); }
+  .side-against { background: rgba(220,38,38,0.15); border: 1px solid rgba(220,38,38,0.3); }
+  .side-header { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+  .side-icon { font-size: 1.4rem; }
+  .side-title { font-size: 1rem; font-weight: 800; }
+  .side-for     .side-title { color: #4ade80; }
+  .side-against .side-title { color: #f87171; }
+  .argument { margin-bottom: 16px; }
+  .arg-claim {
+    font-size: 0.92rem; font-weight: 700; margin-bottom: 6px;
+    padding-left: 12px; border-left: 3px solid;
+  }
+  .side-for     .arg-claim { border-color: #22c55e; color: #86efac; }
+  .side-against .arg-claim { border-color: #ef4444; color: #fca5a5; }
+  .arg-body { font-size: 0.85rem; color: rgba(255,255,255,0.7); line-height: 1.7; padding-left: 12px; }
+  .loading-placeholder {
+    display: flex; align-items: center; gap: 12px; padding: 20px 0;
+    color: rgba(255,255,255,0.5); font-size: 0.88rem;
+  }
+  .mini-spinner {
+    width: 20px; height: 20px; border: 2px solid rgba(255,255,255,0.2);
+    border-top-color: white; border-radius: 50%;
+    animation: spin 0.8s linear infinite; flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .error-msg {
+    background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.3);
+    border-radius: 10px; padding: 12px; color: #fca5a5;
+    max-width: 740px; width: 100%; text-align: center; display: none;
+  }
+  @media (max-width: 560px) {
+    .debate-layout { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<h1>⚖️ Debate Bot</h1>
+<p class="subtitle">AI argues both sides of any topic</p>
+
+<div class="input-card">
+  <div class="topic-label">Debate Topic</div>
+  <input type="text" id="topicInput" placeholder="e.g. Social media does more harm than good" value="Social media does more harm than good" />
+  <div class="btn-row">
+    <button class="btn-for" onclick="debate('for')">Argue FOR ✅</button>
+    <button class="btn-against" onclick="debate('against')">Argue AGAINST ❌</button>
+    <button class="btn-both" onclick="debateBoth()">Show Both Sides ⚡</button>
+  </div>
+</div>
+
+<div class="error-msg" id="errorMsg"></div>
+
+<div class="debate-layout" id="debateLayout">
+  <div class="side-card side-for" id="forCard">
+    <div class="side-header">
+      <span class="side-icon">✅</span>
+      <span class="side-title">FOR</span>
+    </div>
+    <div id="forContent"></div>
+  </div>
+  <div class="side-card side-against" id="againstCard">
+    <div class="side-header">
+      <span class="side-icon">❌</span>
+      <span class="side-title">AGAINST</span>
+    </div>
+    <div id="againstContent"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// 🔑 SETUP: Get your free API key at console.anthropic.com
+// Replace YOUR_API_KEY_HERE below with your key
+// ═══════════════════════════════════════════════════════
+const API_KEY = "YOUR_API_KEY_HERE";
+const MODEL = "claude-haiku-4-5";
+
+async function callClaude(messages, systemPrompt = "You are a helpful assistant.") {
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": API_KEY,
+      "anthropic-version": "2023-06-01",
+      "anthropic-dangerous-direct-browser-access": "true"
+    },
+    body: JSON.stringify({ model: MODEL, max_tokens: 1024, system: systemPrompt, messages })
+  });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  return data.content[0].text;
+}
+
+function getDebatePrompt(side, topic) {
+  return `Give exactly 3 compelling arguments arguing ${side.toUpperCase()} the topic: "${topic}".
+
+Format each argument as:
+CLAIM: [bold one-sentence claim]
+EXPLANATION: [two sentence explanation with evidence or reasoning]
+
+Do not include any other text, just the 3 arguments in this format.`;
+}
+
+function parseArguments(text) {
+  const blocks = text.split(/\n{2,}/);
+  const args = [];
+  let current = {};
+  for (const block of blocks) {
+    const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
+    for (const line of lines) {
+      if (line.startsWith('CLAIM:')) current.claim = line.replace('CLAIM:', '').trim();
+      if (line.startsWith('EXPLANATION:')) current.explanation = line.replace('EXPLANATION:', '').trim();
+    }
+    if (current.claim && current.explanation) {
+      args.push({ ...current });
+      current = {};
+    }
+  }
+  // Fallback: try to extract any useful content
+  if (args.length === 0) {
+    const claims = [...text.matchAll(/CLAIM:\s*(.+)/g)].map(m => m[1].trim());
+    const explanations = [...text.matchAll(/EXPLANATION:\s*(.+)/g)].map(m => m[1].trim());
+    for (let i = 0; i < claims.length; i++) {
+      args.push({ claim: claims[i], explanation: explanations[i] || '' });
+    }
+  }
+  return args;
+}
+
+function renderArguments(containerId, args) {
+  const el = document.getElementById(containerId);
+  if (!args.length) {
+    el.innerHTML = '<div style="color:rgba(255,255,255,0.5);font-size:0.88rem">Could not parse arguments. Please try again.</div>';
+    return;
+  }
+  el.innerHTML = args.map(a => `
+    <div class="argument">
+      <div class="arg-claim">${a.claim}</div>
+      <div class="arg-body">${a.explanation}</div>
+    </div>
+  `).join('');
+}
+
+function setLoading(cardId, contentId) {
+  document.getElementById(cardId).style.display = 'block';
+  document.getElementById(contentId).innerHTML =
+    '<div class="loading-placeholder"><div class="mini-spinner"></div><span>Building argument…</span></div>';
+}
+
+function setAllBtnsDisabled(v) {
+  document.querySelectorAll('button').forEach(b => b.disabled = v);
+}
+
+async function debate(side) {
+  const topic = document.getElementById('topicInput').value.trim();
+  if (!topic) return;
+  setAllBtnsDisabled(true);
+  document.getElementById('errorMsg').style.display = 'none';
+
+  const cardId = side === 'for' ? 'forCard' : 'againstCard';
+  const contentId = side === 'for' ? 'forContent' : 'againstContent';
+  setLoading(cardId, contentId);
+
+  try {
+    const response = await callClaude([{ role: 'user', content: getDebatePrompt(side, topic) }]);
+    const args = parseArguments(response);
+    renderArguments(contentId, args);
+  } catch (e) {
+    document.getElementById(contentId).innerHTML = '';
+    document.getElementById('errorMsg').textContent = '⚠️ Error: ' + e.message;
+    document.getElementById('errorMsg').style.display = 'block';
+  } finally {
+    setAllBtnsDisabled(false);
+  }
+}
+
+async function debateBoth() {
+  const topic = document.getElementById('topicInput').value.trim();
+  if (!topic) return;
+  setAllBtnsDisabled(true);
+  document.getElementById('errorMsg').style.display = 'none';
+
+  setLoading('forCard', 'forContent');
+  setLoading('againstCard', 'againstContent');
+
+  try {
+    const [forRes, againstRes] = await Promise.all([
+      callClaude([{ role: 'user', content: getDebatePrompt('for', topic) }]),
+      callClaude([{ role: 'user', content: getDebatePrompt('against', topic) }])
+    ]);
+    renderArguments('forContent', parseArguments(forRes));
+    renderArguments('againstContent', parseArguments(againstRes));
+  } catch (e) {
+    document.getElementById('errorMsg').textContent = '⚠️ Error: ' + e.message;
+    document.getElementById('errorMsg').style.display = 'block';
+  } finally {
+    setAllBtnsDisabled(false);
+  }
+}
+</script>
+</body>
+</html>

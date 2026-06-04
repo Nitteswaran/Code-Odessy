@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ex100 — Icon Search</title>
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    background: #f1f5f9;
+    padding: 32px 20px;
+  }
+  .page-header { text-align: center; margin-bottom: 28px; }
+  h1 { font-size: 1.6rem; font-weight: 800; color: #1e293b; margin-bottom: 6px; }
+  p  { color: #64748b; font-size: 0.88rem; }
+
+  .search-wrapper {
+    max-width: 520px; margin: 0 auto 24px;
+    position: relative;
+  }
+  .search-icon {
+    position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    color: #94a3b8; pointer-events: none;
+  }
+  .search-icon svg { width: 18px; height: 18px; }
+  input {
+    width: 100%; padding: 14px 16px 14px 44px;
+    border-radius: 14px; border: 1px solid #e2e8f0;
+    background: white; font-size: 1rem; color: #1e293b;
+    outline: none; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  input:focus { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,0.1); }
+  input::placeholder { color: #94a3b8; }
+
+  .results-header {
+    max-width: 900px; margin: 0 auto 16px;
+    font-size: 0.8rem; color: #94a3b8; text-align: right;
+  }
+  .results-count { font-weight: 700; color: #6366f1; }
+
+  .icons-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 12px;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  .icon-item {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 18px 10px 14px;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    cursor: pointer; transition: all 0.2s; user-select: none;
+    position: relative;
+  }
+  .icon-item:hover {
+    border-color: #6366f1; background: #f5f3ff;
+    transform: translateY(-2px); box-shadow: 0 6px 20px rgba(99,102,241,0.1);
+  }
+  .icon-item:active { transform: scale(0.95); }
+  .icon-item svg { width: 28px; height: 28px; stroke: #475569; }
+  .icon-item:hover svg { stroke: #6366f1; }
+  .icon-name {
+    font-size: 0.68rem; color: #64748b; text-align: center;
+    word-break: break-all; line-height: 1.3; font-weight: 500;
+  }
+  .icon-item:hover .icon-name { color: #6366f1; }
+
+  .no-results {
+    text-align: center; padding: 60px; color: #94a3b8;
+    font-size: 1rem; display: none;
+  }
+  .no-results .icon { font-size: 3rem; margin-bottom: 12px; }
+
+  /* Toast */
+  #toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: #1e293b; color: #e2e8f0; padding: 12px 24px;
+    border-radius: 12px; font-size: 0.9rem; font-weight: 600;
+    opacity: 0; transition: all 0.3s; pointer-events: none; z-index: 999;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    display: flex; align-items: center; gap: 8px;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="page-header">
+  <h1>🔍 Icon Search</h1>
+  <p>Search 40 Lucide icons. Click any to copy the name.</p>
+</div>
+
+<div class="search-wrapper">
+  <div class="search-icon"><i data-lucide="search"></i></div>
+  <input type="text" id="searchInput" placeholder="Search icons… e.g. arrow, file, user" oninput="filterIcons()" />
+</div>
+
+<div class="results-header">
+  Showing <span class="results-count" id="countDisplay">40</span> of 40 icons
+</div>
+
+<div class="icons-grid" id="iconsGrid"></div>
+<div class="no-results" id="noResults">
+  <div class="icon">🔍</div>
+  <div>No icons match "<span id="noResultsQuery"></span>"</div>
+</div>
+
+<div id="toast">
+  <i data-lucide="check" style="width:16px;height:16px;stroke:#86efac"></i>
+  <span id="toastMsg"></span>
+</div>
+
+<script>
+const ICONS = [
+  'home','search','settings','user','mail','bell','heart','star','trash-2','edit',
+  'check','x','plus','minus','arrow-up','arrow-down','arrow-left','arrow-right',
+  'chevron-up','chevron-down','menu','grid','list','image','file','folder',
+  'download','upload','share-2','link','lock','unlock','eye','eye-off','sun','moon',
+  'cloud','zap','shield','refresh-cw'
+];
+
+const TOTAL = ICONS.length;
+let toastTimer = null;
+
+function renderIcons(list) {
+  const grid = document.getElementById('iconsGrid');
+  const noRes = document.getElementById('noResults');
+  const count = document.getElementById('countDisplay');
+
+  count.textContent = list.length;
+
+  if (list.length === 0) {
+    grid.innerHTML = '';
+    noRes.style.display = 'block';
+    document.getElementById('noResultsQuery').textContent =
+      document.getElementById('searchInput').value.trim();
+    return;
+  }
+
+  noRes.style.display = 'none';
+  grid.innerHTML = list.map(name => `
+    <div class="icon-item" onclick="copyIconName('${name}')">
+      <i data-lucide="${name}"></i>
+      <div class="icon-name">${name}</div>
+    </div>
+  `).join('');
+  lucide.createIcons();
+}
+
+function filterIcons() {
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const filtered = q ? ICONS.filter(n => n.includes(q)) : ICONS;
+  renderIcons(filtered);
+}
+
+function copyIconName(name) {
+  navigator.clipboard.writeText(name).catch(() => {});
+  const toast = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = `"${name}" copied!`;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+}
+
+// Initial render
+renderIcons(ICONS);
+</script>
+</body>
+</html>

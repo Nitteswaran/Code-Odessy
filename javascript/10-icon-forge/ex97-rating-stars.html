@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ex97 — Rating Stars</title>
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #1e1b4b, #312e81);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 40px 20px;
+    color: white;
+  }
+  h1 { font-size: 1.6rem; margin-bottom: 6px; }
+  p { color: rgba(255,255,255,0.6); font-size: 0.85rem; margin-bottom: 36px; }
+
+  .rating-card {
+    background: rgba(255,255,255,0.1);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 24px;
+    padding: 40px 48px;
+    text-align: center;
+    width: 100%;
+    max-width: 440px;
+    margin-bottom: 28px;
+  }
+  .product-name { font-size: 1.1rem; font-weight: 700; margin-bottom: 6px; color: #c4b5fd; }
+  .product-sub  { font-size: 0.82rem; color: rgba(255,255,255,0.5); margin-bottom: 32px; }
+
+  .stars-row {
+    display: flex; gap: 8px; justify-content: center; align-items: center;
+    margin-bottom: 16px; cursor: pointer;
+  }
+  .star-btn {
+    background: none; border: none; cursor: pointer;
+    padding: 4px; transition: transform 0.15s;
+    display: flex; align-items: center;
+  }
+  .star-btn:hover { transform: scale(1.2); }
+  .star-btn svg { width: 40px; height: 40px; transition: stroke 0.15s, fill 0.15s; }
+  .star-btn.filled svg    { stroke: #fbbf24; fill: #fbbf24; }
+  .star-btn.preview svg   { stroke: #fde68a; fill: #fde68a; }
+  .star-btn.empty svg     { stroke: rgba(255,255,255,0.3); fill: none; }
+
+  .rating-text { font-size: 1rem; color: rgba(255,255,255,0.7); margin-bottom: 28px; min-height: 1.5rem; }
+  .rating-text span { color: #fbbf24; font-weight: 700; }
+
+  .btn-submit {
+    background: #7c3aed; color: white; border: none; cursor: pointer;
+    padding: 13px 36px; border-radius: 12px; font-size: 1rem; font-weight: 700;
+    transition: background 0.2s, transform 0.15s;
+  }
+  .btn-submit:hover { background: #6d28d9; transform: translateY(-2px); }
+  .btn-submit:disabled { opacity: 0.5; cursor: default; transform: none; }
+
+  .result-box {
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 14px; padding: 20px 28px; text-align: center;
+    display: none; margin-top: 16px; animation: fadeIn 0.4s;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .result-avg { font-size: 2rem; font-weight: 900; color: #fbbf24; }
+  .result-label { font-size: 0.8rem; color: rgba(255,255,255,0.5); margin-bottom: 14px; }
+
+  .recent-label { font-size: 0.75rem; color: rgba(255,255,255,0.4); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+  .recent-row { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+  .mini-rating { display: flex; gap: 2px; }
+  .mini-star svg { width: 14px; height: 14px; }
+  .mini-star.filled svg { stroke: #fbbf24; fill: #fbbf24; }
+  .mini-star.empty svg  { stroke: rgba(255,255,255,0.3); fill: none; }
+
+  .thanks { font-size: 1rem; color: #86efac; margin-bottom: 4px; font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>⭐ Rating Stars</h1>
+<p>Hover to preview, click to rate, then submit</p>
+
+<div class="rating-card">
+  <div class="product-name">Code Odyssey Course</div>
+  <div class="product-sub">JavaScript Fundamentals</div>
+
+  <div class="stars-row" id="starsRow">
+    <button class="star-btn empty" data-idx="1" onmouseenter="hoverStar(1)" onmouseleave="clearHover()" onclick="selectStar(1)">
+      <i data-lucide="star"></i>
+    </button>
+    <button class="star-btn empty" data-idx="2" onmouseenter="hoverStar(2)" onmouseleave="clearHover()" onclick="selectStar(2)">
+      <i data-lucide="star"></i>
+    </button>
+    <button class="star-btn empty" data-idx="3" onmouseenter="hoverStar(3)" onmouseleave="clearHover()" onclick="selectStar(3)">
+      <i data-lucide="star"></i>
+    </button>
+    <button class="star-btn empty" data-idx="4" onmouseenter="hoverStar(4)" onmouseleave="clearHover()" onclick="selectStar(4)">
+      <i data-lucide="star"></i>
+    </button>
+    <button class="star-btn empty" data-idx="5" onmouseenter="hoverStar(5)" onmouseleave="clearHover()" onclick="selectStar(5)">
+      <i data-lucide="star"></i>
+    </button>
+  </div>
+
+  <div class="rating-text" id="ratingText">Select a rating</div>
+  <button class="btn-submit" id="btnSubmit" onclick="submitRating()" disabled>Submit Rating</button>
+</div>
+
+<div class="result-box" id="resultBox">
+  <div class="thanks" id="thanksMsg"></div>
+  <div class="result-avg" id="avgDisplay"></div>
+  <div class="result-label" id="totalLabel"></div>
+  <div class="recent-label">Recent Ratings</div>
+  <div class="recent-row" id="recentRow"></div>
+</div>
+
+<script>
+lucide.createIcons();
+
+const LABELS = ['', 'Poor', 'Fair', 'Good', 'Great', 'Excellent'];
+let selected = 0;
+let allRatings = [];
+
+function getStars() {
+  return document.querySelectorAll('.star-btn');
+}
+
+function updateDisplay(upTo, cls) {
+  getStars().forEach(btn => {
+    const idx = parseInt(btn.dataset.idx);
+    btn.className = 'star-btn ' + (idx <= upTo ? cls : 'empty');
+  });
+  lucide.createIcons();
+}
+
+function hoverStar(n) {
+  updateDisplay(n, 'preview');
+  document.getElementById('ratingText').innerHTML = `<span>${n} / 5</span> — ${LABELS[n]}`;
+}
+
+function clearHover() {
+  updateDisplay(selected, 'filled');
+  if (selected === 0) {
+    document.getElementById('ratingText').textContent = 'Select a rating';
+  } else {
+    document.getElementById('ratingText').innerHTML = `<span>${selected} / 5 stars</span> — ${LABELS[selected]}`;
+  }
+}
+
+function selectStar(n) {
+  selected = n;
+  updateDisplay(n, 'filled');
+  document.getElementById('ratingText').innerHTML = `<span>${n} / 5 stars</span> — ${LABELS[n]}`;
+  document.getElementById('btnSubmit').disabled = false;
+}
+
+function makeMiniRating(r) {
+  let html = '<div class="mini-rating">';
+  for (let i = 1; i <= 5; i++) {
+    html += `<span class="mini-star ${i <= r ? 'filled' : 'empty'}"><i data-lucide="star"></i></span>`;
+  }
+  html += '</div>';
+  return html;
+}
+
+function submitRating() {
+  if (selected === 0) return;
+  allRatings.push(selected);
+  const avg = (allRatings.reduce((a,b) => a+b, 0) / allRatings.length).toFixed(1);
+
+  document.getElementById('thanksMsg').textContent = `Thanks for rating ${selected} ⭐!`;
+  document.getElementById('avgDisplay').textContent = `${avg} / 5`;
+  document.getElementById('totalLabel').textContent = `Based on ${allRatings.length} rating${allRatings.length > 1 ? 's' : ''}`;
+
+  const recent = allRatings.slice(-5).reverse();
+  document.getElementById('recentRow').innerHTML = recent.map(makeMiniRating).join('');
+  document.getElementById('resultBox').style.display = 'block';
+  lucide.createIcons();
+
+  // Reset
+  selected = 0;
+  updateDisplay(0, 'empty');
+  document.getElementById('ratingText').textContent = 'Select a rating';
+  document.getElementById('btnSubmit').disabled = true;
+}
+</script>
+</body>
+</html>

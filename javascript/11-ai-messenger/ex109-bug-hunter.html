@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ex109 — Bug Hunter</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    background: #0d1117;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 36px 20px; color: #c9d1d9;
+  }
+  h1 { font-size: 1.7rem; color: #ef4444; margin-bottom: 6px; }
+  .subtitle { color: #484f58; font-size: 0.88rem; margin-bottom: 32px; }
+  .input-card {
+    background: #161b22; border: 1px solid #30363d; border-radius: 16px;
+    padding: 24px; width: 100%; max-width: 720px; margin-bottom: 20px;
+  }
+  .controls-row { display: flex; gap: 12px; margin-bottom: 14px; align-items: center; }
+  .controls-row label { font-size: 0.82rem; color: #8b949e; }
+  select {
+    padding: 9px 14px; border-radius: 8px; border: 1px solid #30363d;
+    background: #0d1117; color: #c9d1d9; font-size: 0.88rem; outline: none;
+  }
+  select:focus { border-color: #ef4444; }
+  textarea {
+    width: 100%; padding: 16px; border-radius: 10px;
+    border: 1px solid #30363d; background: #0d1117;
+    color: #e6edf3; font-size: 0.85rem; font-family: 'Courier New', monospace;
+    resize: vertical; min-height: 200px; outline: none; line-height: 1.6;
+    margin-bottom: 14px; tab-size: 2;
+  }
+  textarea:focus { border-color: #ef4444; }
+  textarea::placeholder { color: #484f58; }
+  .btn-hunt {
+    width: 100%; padding: 13px; border-radius: 10px; border: none;
+    background: #dc2626; color: white; font-size: 1rem; font-weight: 700;
+    cursor: pointer; transition: background 0.2s;
+  }
+  .btn-hunt:hover { background: #b91c1c; }
+  .btn-hunt:disabled { opacity: 0.5; cursor: default; }
+  .loading { text-align: center; padding: 30px; display: none; color: #8b949e; }
+  .spinner {
+    width: 32px; height: 32px; border: 2px solid #30363d; border-top-color: #ef4444;
+    border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 10px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .results {
+    width: 100%; max-width: 720px; display: none; animation: fadeUp 0.4s;
+  }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
+  .section-title {
+    font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px;
+    margin-bottom: 12px; font-weight: 700;
+  }
+  .bugs-section { margin-bottom: 24px; }
+  .bugs-section .section-title { color: #ef4444; }
+  .bug-card {
+    background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.3);
+    border-radius: 12px; padding: 16px 18px; margin-bottom: 12px;
+  }
+  .bug-line {
+    font-family: 'Courier New', monospace; font-size: 0.82rem;
+    color: #f87171; background: rgba(239,68,68,0.1);
+    padding: 4px 10px; border-radius: 4px; display: inline-block; margin-bottom: 8px;
+  }
+  .bug-problem { font-size: 0.88rem; color: #fca5a5; margin-bottom: 6px; }
+  .bug-fix-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px; color: #6b7280; margin-bottom: 4px; }
+  .bug-fix {
+    font-family: 'Courier New', monospace; font-size: 0.82rem; color: #86efac;
+    background: rgba(134,239,172,0.08); padding: 8px 12px; border-radius: 6px;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .no-bugs {
+    background: rgba(34,197,94,0.08); border: 1px solid rgba(34,197,94,0.3);
+    border-radius: 12px; padding: 20px; text-align: center; color: #4ade80; font-size: 0.92rem;
+  }
+  .fixed-section .section-title { color: #22c55e; }
+  .fixed-code {
+    background: rgba(34,197,94,0.05); border: 1px solid rgba(34,197,94,0.25);
+    border-radius: 12px; overflow: hidden;
+  }
+  .fixed-header {
+    background: #1c2128; padding: 8px 16px;
+    font-size: 0.78rem; color: #8b949e; display: flex; align-items: center; gap: 8px;
+    border-bottom: 1px solid rgba(34,197,94,0.2);
+  }
+  .fixed-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; }
+  pre {
+    padding: 18px; font-family: 'Courier New', monospace; font-size: 0.85rem;
+    color: #e6edf3; line-height: 1.7; white-space: pre-wrap; word-break: break-word;
+    overflow-x: auto; margin: 0;
+  }
+  .btn-copy {
+    background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.3);
+    color: #4ade80; padding: 8px 14px; border-radius: 8px; cursor: pointer;
+    font-size: 0.78rem; font-weight: 600; margin-top: 10px; transition: background 0.2s;
+    font-family: inherit; display: block;
+  }
+  .btn-copy:hover { background: rgba(34,197,94,0.2); }
+  .error-msg {
+    background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3);
+    border-radius: 10px; padding: 14px; color: #fca5a5;
+    max-width: 720px; width: 100%; text-align: center; display: none;
+  }
+</style>
+</head>
+<body>
+<h1>🐛 Bug Hunter</h1>
+<p class="subtitle">Paste buggy code — AI finds every bug and provides fixed version</p>
+
+<div class="input-card">
+  <div class="controls-row">
+    <label>Language:</label>
+    <select id="langSelect">
+      <option value="JavaScript">JavaScript</option>
+      <option value="Python">Python</option>
+      <option value="HTML/CSS">HTML/CSS</option>
+      <option value="SQL">SQL</option>
+    </select>
+  </div>
+  <textarea id="codeInput" placeholder="Paste your buggy code here…
+
+JavaScript example with bugs:
+function calculateAverage(numbers) {
+  let sum = 0;
+  for (let i = 0; i <= numbers.length; i++) {
+    sum += numbers[i];
+  }
+  return sum / numbers.length;
+}
+
+let result = calculateAverage([1, 2, 3, 4, 5])
+console.log('Average: ' + result)"></textarea>
+  <button class="btn-hunt" id="btnHunt" onclick="huntBugs()">Hunt Bugs 🐛</button>
+</div>
+
+<div class="loading" id="loading"><div class="spinner"></div><div>Scanning for bugs…</div></div>
+<div class="error-msg" id="errorMsg"></div>
+
+<div class="results" id="results">
+  <div class="bugs-section">
+    <div class="section-title">🐛 Bugs Found</div>
+    <div id="bugsContainer"></div>
+  </div>
+  <div class="fixed-section">
+    <div class="section-title">✅ Fixed Code</div>
+    <div class="fixed-code">
+      <div class="fixed-header">
+        <div class="fixed-dot"></div>
+        <span id="fixedLangLabel">Fixed Code</span>
+      </div>
+      <pre id="fixedCodeDisplay"></pre>
+    </div>
+    <button class="btn-copy" onclick="copyFixed()">📋 Copy Fixed Code</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// 🔑 SETUP: Get your free API key at console.anthropic.com
+// Replace YOUR_API_KEY_HERE below with your key
+// ═══════════════════════════════════════════════════════
+const API_KEY = "YOUR_API_KEY_HERE";
+const MODEL = "claude-haiku-4-5";
+
+async function callClaude(messages, systemPrompt = "You are a helpful assistant.") {
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": API_KEY,
+      "anthropic-version": "2023-06-01",
+      "anthropic-dangerous-direct-browser-access": "true"
+    },
+    body: JSON.stringify({ model: MODEL, max_tokens: 2048, system: systemPrompt, messages })
+  });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  return data.content[0].text;
+}
+
+let fixedCodeText = '';
+
+function parseBugs(text) {
+  const bugs = [];
+  // Match BUG: ... LINE: ... PROBLEM: ... FIX: ... patterns
+  const bugPattern = /LINE:\s*(.+?)\s*\|\s*PROBLEM:\s*(.+?)\s*\|\s*FIX:\s*(.+?)(?=(?:LINE:|FIXED CODE:|$))/gis;
+  let match;
+  while ((match = bugPattern.exec(text)) !== null) {
+    bugs.push({
+      line: match[1].trim(),
+      problem: match[2].trim(),
+      fix: match[3].trim()
+    });
+  }
+  return bugs;
+}
+
+function extractFixedCode(text) {
+  const match = text.match(/FIXED CODE:\s*([\s\S]+?)(?=$)/i);
+  if (match) return match[1].trim();
+  // Fallback: extract code block
+  const codeBlock = text.match(/```[\w]*\n([\s\S]+?)```/);
+  if (codeBlock) return codeBlock[1].trim();
+  return '';
+}
+
+async function huntBugs() {
+  const code = document.getElementById('codeInput').value.trim();
+  const lang = document.getElementById('langSelect').value;
+  if (!code) return;
+
+  document.getElementById('btnHunt').disabled = true;
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('errorMsg').style.display = 'none';
+
+  const prompt = `Find all bugs in this ${lang} code. For each bug, use this exact format:
+LINE: [quote the buggy line or code fragment] | PROBLEM: [what's wrong] | FIX: [corrected code for just that line]
+
+After listing all bugs, write:
+FIXED CODE:
+[complete corrected version of the entire code]
+
+If there are no bugs, write "NO_BUGS_FOUND" then explain what the code does correctly.
+
+Code to analyze:
+${code}`;
+
+  try {
+    const response = await callClaude([{ role: 'user', content: prompt }]);
+
+    if (response.includes('NO_BUGS_FOUND')) {
+      document.getElementById('bugsContainer').innerHTML =
+        '<div class="no-bugs">✅ No bugs found! The code looks correct.</div>';
+      document.getElementById('fixedCodeDisplay').textContent = code;
+      fixedCodeText = code;
+    } else {
+      const bugs = parseBugs(response);
+      fixedCodeText = extractFixedCode(response) || code;
+
+      if (bugs.length === 0) {
+        document.getElementById('bugsContainer').innerHTML =
+          `<div class="bug-card"><div class="bug-problem">${response.split('FIXED CODE:')[0].trim()}</div></div>`;
+      } else {
+        document.getElementById('bugsContainer').innerHTML = bugs.map(bug => `
+          <div class="bug-card">
+            <div class="bug-line">${escHtml(bug.line)}</div>
+            <div class="bug-problem">❌ ${escHtml(bug.problem)}</div>
+            <div class="bug-fix-label">Fix:</div>
+            <div class="bug-fix">${escHtml(bug.fix)}</div>
+          </div>
+        `).join('');
+      }
+      document.getElementById('fixedCodeDisplay').textContent = fixedCodeText;
+    }
+
+    document.getElementById('fixedLangLabel').textContent = lang + ' — Fixed';
+    document.getElementById('results').style.display = 'block';
+  } catch (e) {
+    document.getElementById('errorMsg').textContent = '⚠️ Error: ' + e.message;
+    document.getElementById('errorMsg').style.display = 'block';
+  } finally {
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('btnHunt').disabled = false;
+  }
+}
+
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function copyFixed() {
+  navigator.clipboard.writeText(fixedCodeText).catch(() => {});
+  const btn = document.querySelector('.btn-copy');
+  const orig = btn.textContent;
+  btn.textContent = '✅ Copied!';
+  setTimeout(() => btn.textContent = orig, 2000);
+}
+</script>
+</body>
+</html>

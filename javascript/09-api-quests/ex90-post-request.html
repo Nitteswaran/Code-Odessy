@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ex90 — POST Request Lab</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    background: #f0f2f5;
+    padding: 24px 16px;
+  }
+  h1 { text-align: center; font-size: 1.5rem; color: #2c3e50; margin-bottom: 6px; }
+  .tagline { text-align: center; color: #95a5a6; font-size: 0.85rem; margin-bottom: 28px; }
+  .sections-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    max-width: 900px;
+    margin: 0 auto 24px;
+  }
+  .section {
+    background: white;
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    border-top: 4px solid;
+  }
+  .section.get { border-top-color: #3498db; }
+  .section.post { border-top-color: #2ecc71; }
+  .section.put { border-top-color: #f39c12; }
+  .section.delete { border-top-color: #e74c3c; }
+  .method-badge {
+    display: inline-block; font-size: 0.7rem; font-weight: 800;
+    padding: 2px 8px; border-radius: 4px; letter-spacing: 1px; margin-bottom: 12px;
+  }
+  .get .method-badge { background: #dbeafe; color: #1d4ed8; }
+  .post .method-badge { background: #dcfce7; color: #166534; }
+  .put .method-badge { background: #fef9c3; color: #854d0e; }
+  .delete .method-badge { background: #fee2e2; color: #991b1b; }
+  .section-title { font-size: 1rem; font-weight: 700; color: #2c3e50; margin-bottom: 14px; }
+  input, textarea {
+    width: 100%; padding: 9px 12px; border-radius: 8px;
+    border: 1px solid #e2e8f0; font-size: 0.85rem; margin-bottom: 10px;
+    outline: none; color: #2c3e50; transition: border-color 0.2s;
+  }
+  input:focus, textarea:focus { border-color: #94a3b8; }
+  textarea { resize: vertical; min-height: 60px; }
+  button {
+    width: 100%; padding: 10px; border-radius: 8px; border: none;
+    cursor: pointer; font-size: 0.9rem; font-weight: 600; transition: opacity 0.2s;
+    margin-bottom: 12px;
+  }
+  .get button { background: #3498db; color: white; }
+  .post button { background: #2ecc71; color: white; }
+  .put button { background: #f39c12; color: white; }
+  .delete button { background: #e74c3c; color: white; }
+  button:hover { opacity: 0.85; }
+  button:disabled { opacity: 0.5; cursor: default; }
+  .result-box {
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
+    padding: 12px; font-family: 'Courier New', monospace; font-size: 0.78rem;
+    color: #334155; white-space: pre-wrap; word-break: break-word;
+    max-height: 140px; overflow-y: auto; display: none;
+    line-height: 1.6;
+  }
+  .log-section {
+    background: white; border-radius: 14px; padding: 20px;
+    max-width: 900px; margin: 0 auto;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+  .log-title { font-size: 1rem; font-weight: 700; color: #2c3e50; margin-bottom: 14px; }
+  .log-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  .log-table th {
+    text-align: left; padding: 8px 12px; background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0; color: #64748b; font-weight: 600;
+    text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.5px;
+  }
+  .log-table td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; color: #475569; }
+  .log-table tr:last-child td { border-bottom: none; }
+  .log-table tr:hover td { background: #f8fafc; }
+  .status-ok { color: #16a34a; font-weight: 700; }
+  .status-err { color: #dc2626; font-weight: 700; }
+  .method-tag {
+    font-size: 0.7rem; font-weight: 700; padding: 1px 6px; border-radius: 3px;
+  }
+  .mt-GET { background: #dbeafe; color: #1d4ed8; }
+  .mt-POST { background: #dcfce7; color: #166534; }
+  .mt-PUT { background: #fef9c3; color: #854d0e; }
+  .mt-DELETE { background: #fee2e2; color: #991b1b; }
+  .empty-log { color: #94a5b6; text-align: center; padding: 20px; font-size: 0.85rem; }
+  @media (max-width: 600px) { .sections-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<h1>🌐 HTTP Request Lab</h1>
+<p class="tagline">Practice GET, POST, PUT, DELETE with JSONPlaceholder</p>
+
+<div class="sections-grid">
+  <!-- GET -->
+  <div class="section get">
+    <span class="method-badge">GET</span>
+    <div class="section-title">Fetch a Post</div>
+    <input type="number" id="getPostId" placeholder="Post ID (1–100)" value="1" min="1" max="100" />
+    <button onclick="doGet()">Fetch Post</button>
+    <div class="result-box" id="getResult"></div>
+  </div>
+
+  <!-- POST -->
+  <div class="section post">
+    <span class="method-badge">POST</span>
+    <div class="section-title">Create a Post</div>
+    <input type="text" id="postTitle" placeholder="Title" value="My Amazing Post" />
+    <textarea id="postBody" placeholder="Body text…">This is the body of my post.</textarea>
+    <input type="number" id="postUserId" placeholder="User ID" value="1" />
+    <button onclick="doPost()">Create Post</button>
+    <div class="result-box" id="postResult"></div>
+  </div>
+
+  <!-- PUT -->
+  <div class="section put">
+    <span class="method-badge">PUT</span>
+    <div class="section-title">Update a Post</div>
+    <input type="number" id="putId" placeholder="Post ID to update" value="1" min="1" max="100" />
+    <input type="text" id="putTitle" placeholder="New title" value="Updated Title" />
+    <button onclick="doPut()">Update Post</button>
+    <div class="result-box" id="putResult"></div>
+  </div>
+
+  <!-- DELETE -->
+  <div class="section delete">
+    <span class="method-badge">DELETE</span>
+    <div class="section-title">Delete a Post</div>
+    <input type="number" id="deleteId" placeholder="Post ID to delete" value="1" min="1" max="100" />
+    <button onclick="doDelete()">Delete Post</button>
+    <div class="result-box" id="deleteResult"></div>
+  </div>
+</div>
+
+<div class="log-section">
+  <div class="log-title">📋 Request Log</div>
+  <div id="logEmpty" class="empty-log">No requests yet. Try one of the actions above!</div>
+  <table class="log-table" id="logTable" style="display:none">
+    <thead>
+      <tr>
+        <th>Method</th>
+        <th>URL</th>
+        <th>Status</th>
+        <th>Time</th>
+      </tr>
+    </thead>
+    <tbody id="logBody"></tbody>
+  </table>
+</div>
+
+<script>
+const BASE = 'https://jsonplaceholder.typicode.com';
+const logs = [];
+
+function addLog(method, url, status, ms) {
+  logs.unshift({ method, url, status, ms });
+  if (logs.length > 20) logs.pop();
+  renderLog();
+}
+
+function renderLog() {
+  document.getElementById('logEmpty').style.display = 'none';
+  const table = document.getElementById('logTable');
+  table.style.display = 'table';
+  document.getElementById('logBody').innerHTML = logs.map(l => `
+    <tr>
+      <td><span class="method-tag mt-${l.method}">${l.method}</span></td>
+      <td>${l.url}</td>
+      <td class="${l.status < 300 ? 'status-ok' : 'status-err'}">${l.status}</td>
+      <td>${l.ms}ms</td>
+    </tr>
+  `).join('');
+}
+
+function showResult(id, obj) {
+  const el = document.getElementById(id);
+  el.style.display = 'block';
+  el.textContent = JSON.stringify(obj, null, 2);
+}
+
+async function doGet() {
+  const id = document.getElementById('getPostId').value || 1;
+  const url = `${BASE}/posts/${id}`;
+  const t = Date.now();
+  try {
+    const res = await fetch(url);
+    const data = await res.json();
+    addLog('GET', url, res.status, Date.now() - t);
+    showResult('getResult', data);
+  } catch (e) {
+    addLog('GET', url, 0, Date.now() - t);
+    showResult('getResult', { error: e.message });
+  }
+}
+
+async function doPost() {
+  const title = document.getElementById('postTitle').value;
+  const body = document.getElementById('postBody').value;
+  const userId = parseInt(document.getElementById('postUserId').value) || 1;
+  const url = `${BASE}/posts`;
+  const t = Date.now();
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title, body, userId })
+    });
+    const data = await res.json();
+    addLog('POST', url, res.status, Date.now() - t);
+    showResult('postResult', data);
+  } catch (e) {
+    addLog('POST', url, 0, Date.now() - t);
+    showResult('postResult', { error: e.message });
+  }
+}
+
+async function doPut() {
+  const id = document.getElementById('putId').value || 1;
+  const title = document.getElementById('putTitle').value;
+  const url = `${BASE}/posts/${id}`;
+  const t = Date.now();
+  try {
+    const res = await fetch(url, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: parseInt(id), title, body: 'Updated body.', userId: 1 })
+    });
+    const data = await res.json();
+    addLog('PUT', url, res.status, Date.now() - t);
+    showResult('putResult', data);
+  } catch (e) {
+    addLog('PUT', url, 0, Date.now() - t);
+    showResult('putResult', { error: e.message });
+  }
+}
+
+async function doDelete() {
+  const id = document.getElementById('deleteId').value || 1;
+  const url = `${BASE}/posts/${id}`;
+  const t = Date.now();
+  try {
+    const res = await fetch(url, { method: 'DELETE' });
+    addLog('DELETE', url, res.status, Date.now() - t);
+    showResult('deleteResult', { message: `Post ${id} deleted successfully`, status: res.status });
+  } catch (e) {
+    addLog('DELETE', url, 0, Date.now() - t);
+    showResult('deleteResult', { error: e.message });
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ex92 — Animated Alerts</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 30px 20px;
+  }
+  h1 { font-size: 1.5rem; color: #1e293b; margin-bottom: 10px; }
+  p { color: #64748b; font-size: 0.9rem; margin-bottom: 36px; }
+  .btn-grid { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+  button {
+    padding: 14px 28px; border-radius: 12px; border: none; cursor: pointer;
+    font-size: 0.95rem; font-weight: 700; transition: all 0.2s;
+    display: flex; align-items: center; gap: 10px;
+  }
+  button:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.15); }
+  .btn-success { background: #22c55e; color: white; }
+  .btn-warning { background: #f59e0b; color: white; }
+  .btn-error   { background: #ef4444; color: white; }
+  .btn-info    { background: #3b82f6; color: white; }
+
+  /* Alert stack */
+  #alertStack {
+    position: fixed; top: 20px; right: 20px;
+    display: flex; flex-direction: column; gap: 10px;
+    z-index: 9999; align-items: flex-end;
+    pointer-events: none;
+  }
+  .alert-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 18px; border-radius: 12px; min-width: 280px; max-width: 360px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+    pointer-events: all; cursor: default;
+    animation: slideIn 0.35s cubic-bezier(0.34,1.56,0.64,1) both;
+    border-left: 4px solid rgba(255,255,255,0.4);
+    position: relative;
+  }
+  .alert-item.out {
+    animation: slideOut 0.3s ease forwards;
+  }
+  @keyframes slideIn {
+    from { transform: translateX(120%); opacity: 0; }
+    to   { transform: translateX(0);    opacity: 1; }
+  }
+  @keyframes slideOut {
+    from { transform: translateX(0); opacity: 1; max-height: 80px; }
+    to   { transform: translateX(120%); opacity: 0; max-height: 0; padding: 0; margin: 0; }
+  }
+  .alert-icon { font-size: 1.2rem; flex-shrink: 0; }
+  .alert-msg  { flex: 1; font-size: 0.9rem; font-weight: 600; }
+  .alert-close {
+    background: rgba(255,255,255,0.3); border: none; cursor: pointer;
+    width: 22px; height: 22px; border-radius: 50%; font-size: 0.75rem;
+    display: flex; align-items: center; justify-content: center; color: white;
+    flex-shrink: 0; transition: background 0.2s;
+  }
+  .alert-close:hover { background: rgba(255,255,255,0.5); }
+
+  /* Progress bar */
+  .alert-progress {
+    position: absolute; bottom: 0; left: 0; height: 3px;
+    border-radius: 0 0 0 8px;
+    animation: shrink 4s linear forwards;
+  }
+  @keyframes shrink { from { width: 100%; } to { width: 0%; } }
+
+  /* Colors */
+  .alert-success { background: #16a34a; color: white; }
+  .alert-success .alert-progress { background: rgba(255,255,255,0.5); }
+  .alert-warning { background: #d97706; color: white; }
+  .alert-warning .alert-progress { background: rgba(255,255,255,0.5); }
+  .alert-error   { background: #dc2626; color: white; }
+  .alert-error   .alert-progress { background: rgba(255,255,255,0.5); }
+  .alert-info    { background: #2563eb; color: white; }
+  .alert-info    .alert-progress { background: rgba(255,255,255,0.5); }
+
+  .demo-text { color: #94a3b8; font-size: 0.8rem; margin-top: 40px; }
+</style>
+</head>
+<body>
+<h1>🔔 Animated Alerts</h1>
+<p>Click a button to trigger an alert. Multiple alerts stack automatically.</p>
+
+<div class="btn-grid">
+  <button class="btn-success" onclick="showAlert('success')">
+    <i class="fas fa-circle-check"></i> ✅ Success
+  </button>
+  <button class="btn-warning" onclick="showAlert('warning')">
+    <i class="fas fa-triangle-exclamation"></i> ⚠️ Warning
+  </button>
+  <button class="btn-error" onclick="showAlert('error')">
+    <i class="fas fa-circle-xmark"></i> ❌ Error
+  </button>
+  <button class="btn-info" onclick="showAlert('info')">
+    <i class="fas fa-circle-info"></i> ℹ️ Info
+  </button>
+</div>
+
+<p class="demo-text">Alerts auto-dismiss after 4 seconds</p>
+
+<div id="alertStack"></div>
+
+<script>
+const ALERT_CONFIG = {
+  success: {
+    cls: 'alert-success',
+    icon: 'fas fa-circle-check',
+    messages: [
+      'Operation completed successfully!',
+      'Your changes have been saved.',
+      'File uploaded successfully.',
+      'Account updated!'
+    ]
+  },
+  warning: {
+    cls: 'alert-warning',
+    icon: 'fas fa-triangle-exclamation',
+    messages: [
+      'Your session expires in 5 minutes.',
+      'Low disk space detected.',
+      'Some fields are incomplete.',
+      'Rate limit approaching.'
+    ]
+  },
+  error: {
+    cls: 'alert-error',
+    icon: 'fas fa-circle-xmark',
+    messages: [
+      'Something went wrong. Please try again.',
+      'Network connection failed.',
+      'Invalid input detected.',
+      'Permission denied.'
+    ]
+  },
+  info: {
+    cls: 'alert-info',
+    icon: 'fas fa-circle-info',
+    messages: [
+      'A new update is available.',
+      'Scheduled maintenance at midnight.',
+      'You have 3 unread messages.',
+      'Tip: Use keyboard shortcuts!'
+    ]
+  }
+};
+
+let msgCounters = { success: 0, warning: 0, error: 0, info: 0 };
+
+function showAlert(type) {
+  const cfg = ALERT_CONFIG[type];
+  const msgs = cfg.messages;
+  const msg = msgs[msgCounters[type] % msgs.length];
+  msgCounters[type]++;
+
+  const stack = document.getElementById('alertStack');
+  const el = document.createElement('div');
+  el.className = `alert-item ${cfg.cls}`;
+  el.innerHTML = `
+    <i class="alert-icon ${cfg.icon}"></i>
+    <span class="alert-msg">${msg}</span>
+    <button class="alert-close" onclick="dismiss(this.parentElement)">✕</button>
+    <div class="alert-progress"></div>
+  `;
+  stack.appendChild(el);
+
+  const timer = setTimeout(() => dismiss(el), 4000);
+  el._timer = timer;
+}
+
+function dismiss(el) {
+  if (!el || el._dismissed) return;
+  el._dismissed = true;
+  clearTimeout(el._timer);
+  el.classList.add('out');
+  setTimeout(() => el.remove(), 350);
+}
+</script>
+</body>
+</html>

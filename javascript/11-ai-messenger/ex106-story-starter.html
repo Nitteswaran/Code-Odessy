@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ex106 — Story Starter</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Georgia', serif;
+    min-height: 100vh;
+    background: #fdf8f3;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 36px 20px; color: #2c1810;
+  }
+  h1 { font-size: 1.7rem; margin-bottom: 6px; color: #8b4513; }
+  .subtitle { color: #a07850; font-size: 0.88rem; margin-bottom: 32px; font-family: sans-serif; }
+
+  /* Story display */
+  .story-area {
+    background: white; border-radius: 16px; padding: 36px 40px;
+    width: 100%; max-width: 680px; margin-bottom: 24px;
+    box-shadow: 0 4px 24px rgba(139,69,19,0.08);
+    border: 1px solid #f0e6da; min-height: 180px;
+    line-height: 1.9; font-size: 1rem; color: #3d2010;
+    display: none;
+  }
+  .user-text { color: #1d4ed8; }
+  .ai-text { color: #2c1810; }
+  .char-count { font-family: sans-serif; font-size: 0.75rem; color: #a07850; text-align: right; margin-top: 8px; }
+
+  /* Input area */
+  .input-card {
+    background: white; border-radius: 16px; padding: 24px;
+    width: 100%; max-width: 680px; margin-bottom: 20px;
+    box-shadow: 0 2px 12px rgba(139,69,19,0.06); border: 1px solid #f0e6da;
+  }
+  .input-label { font-size: 0.78rem; font-family: sans-serif; text-transform: uppercase; letter-spacing: 1px; color: #a07850; margin-bottom: 8px; }
+  textarea {
+    width: 100%; padding: 14px; border-radius: 10px;
+    border: 1px solid #e5d5c5; background: #fdf8f3; color: #2c1810;
+    font-size: 0.95rem; font-family: 'Georgia', serif;
+    resize: none; min-height: 80px; outline: none; line-height: 1.6;
+    margin-bottom: 12px;
+  }
+  textarea:focus { border-color: #8b4513; }
+  textarea::placeholder { color: #c4a882; }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  button {
+    padding: 11px 20px; border-radius: 10px; border: none; cursor: pointer;
+    font-size: 0.88rem; font-weight: 700; font-family: sans-serif; transition: all 0.2s;
+  }
+  .btn-continue { background: #8b4513; color: white; flex: 1; }
+  .btn-continue:hover { background: #7a3c11; transform: translateY(-1px); }
+  .btn-continue:disabled { opacity: 0.5; cursor: default; transform: none; }
+  .btn-download { background: #f0e6da; color: #8b4513; }
+  .btn-download:hover { background: #e0d4c8; }
+  .btn-start-over { background: #fee2e2; color: #991b1b; }
+  .btn-start-over:hover { background: #fecaca; }
+
+  .loading { text-align: center; padding: 20px; display: none; font-family: sans-serif; }
+  .spinner {
+    width: 28px; height: 28px; border: 2px solid #e5d5c5; border-top-color: #8b4513;
+    border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading p { color: #a07850; font-size: 0.85rem; font-style: italic; }
+
+  .error-msg {
+    background: #fee2e2; border: 1px solid #fecaca; border-radius: 10px;
+    padding: 12px; color: #991b1b; font-family: sans-serif; font-size: 0.88rem;
+    max-width: 680px; width: 100%; text-align: center; display: none;
+  }
+  .start-hint {
+    text-align: center; color: #c4a882; font-family: sans-serif; font-size: 0.88rem;
+    padding: 32px; background: white; border-radius: 16px;
+    width: 100%; max-width: 680px; margin-bottom: 24px;
+    border: 1px dashed #e5d5c5;
+  }
+</style>
+</head>
+<body>
+<h1>✍️ Story Starter</h1>
+<p class="subtitle">Write a sentence, AI continues, you continue — build a story together</p>
+
+<div id="storyContainer">
+  <div class="start-hint" id="startHint">
+    📖 Your story will appear here. Write your opening sentence below to begin!
+  </div>
+  <div class="story-area" id="storyArea"></div>
+  <div class="char-count" id="charCount" style="max-width:680px;width:100%;display:none"></div>
+</div>
+
+<div class="loading" id="loading"><div class="spinner"></div><p>The story continues…</p></div>
+<div class="error-msg" id="errorMsg"></div>
+
+<div class="input-card">
+  <div class="input-label" id="inputLabel">Opening Sentence</div>
+  <textarea id="storyInput" placeholder="E.g. The last train left the station at midnight, and she was the only one who knew it wouldn't return." rows="3"></textarea>
+  <div class="btn-row">
+    <button class="btn-continue" id="btnContinue" onclick="continueStory()">Continue Story ✍️</button>
+    <button class="btn-download" onclick="downloadStory()">Download Story 📥</button>
+    <button class="btn-start-over" onclick="startOver()">Start Over</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// 🔑 SETUP: Get your free API key at console.anthropic.com
+// Replace YOUR_API_KEY_HERE below with your key
+// ═══════════════════════════════════════════════════════
+const API_KEY = "YOUR_API_KEY_HERE";
+const MODEL = "claude-haiku-4-5";
+
+async function callClaude(messages, systemPrompt = "You are a helpful assistant.") {
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": API_KEY,
+      "anthropic-version": "2023-06-01",
+      "anthropic-dangerous-direct-browser-access": "true"
+    },
+    body: JSON.stringify({ model: MODEL, max_tokens: 1024, system: systemPrompt, messages })
+  });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  return data.content[0].text;
+}
+
+const SYSTEM = "You are a creative fiction writer collaborating on a story. When given story content, continue it with 2-3 paragraphs that are vivid, engaging, and match the established tone. End on a moment that invites continuation. Do not summarize or explain — just continue the story directly.";
+
+let storySegments = []; // [{type:'user'|'ai', text:string}]
+
+function updateDisplay() {
+  const area = document.getElementById('storyArea');
+  const hint = document.getElementById('startHint');
+  const charEl = document.getElementById('charCount');
+
+  if (storySegments.length === 0) {
+    area.style.display = 'none';
+    hint.style.display = 'block';
+    charEl.style.display = 'none';
+    return;
+  }
+
+  hint.style.display = 'none';
+  area.style.display = 'block';
+  charEl.style.display = 'block';
+
+  area.innerHTML = storySegments.map(seg =>
+    `<span class="${seg.type === 'user' ? 'user-text' : 'ai-text'}">${seg.text} </span>`
+  ).join('');
+
+  const totalChars = storySegments.reduce((a, s) => a + s.text.length, 0);
+  charEl.textContent = `${totalChars.toLocaleString()} characters`;
+
+  // Scroll to bottom of story
+  area.scrollTop = area.scrollHeight;
+
+  // Update input label after first entry
+  if (storySegments.length > 0) {
+    document.getElementById('inputLabel').textContent = 'Add to the Story';
+    document.getElementById('storyInput').placeholder = 'Continue with your own sentence or two…';
+  }
+}
+
+async function continueStory() {
+  const userText = document.getElementById('storyInput').value.trim();
+  if (!userText) return;
+
+  document.getElementById('btnContinue').disabled = true;
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('errorMsg').style.display = 'none';
+  document.getElementById('storyInput').value = '';
+
+  storySegments.push({ type: 'user', text: userText });
+  updateDisplay();
+
+  const fullStory = storySegments.map(s => s.text).join(' ');
+  const prompt = `Here is the story so far:\n\n${fullStory}\n\nContinue the story with 2-3 engaging paragraphs.`;
+
+  try {
+    const response = await callClaude([{ role: 'user', content: prompt }], SYSTEM);
+    storySegments.push({ type: 'ai', text: response.trim() });
+    updateDisplay();
+  } catch (e) {
+    storySegments.pop(); // Remove the user text we added optimistically
+    document.getElementById('errorMsg').textContent = '⚠️ Error: ' + e.message;
+    document.getElementById('errorMsg').style.display = 'block';
+    updateDisplay();
+  } finally {
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('btnContinue').disabled = false;
+  }
+}
+
+function downloadStory() {
+  if (storySegments.length === 0) return;
+  const text = storySegments.map(s => s.text).join('\n\n');
+  const blob = new Blob([text], { type: 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'my-story.txt';
+  a.click(); URL.revokeObjectURL(url);
+}
+
+function startOver() {
+  storySegments = [];
+  document.getElementById('storyInput').value = '';
+  document.getElementById('inputLabel').textContent = 'Opening Sentence';
+  document.getElementById('storyInput').placeholder = "E.g. The last train left the station at midnight, and she was the only one who knew it wouldn't return.";
+  document.getElementById('errorMsg').style.display = 'none';
+  updateDisplay();
+}
+
+updateDisplay();
+</script>
+</body>
+</html>

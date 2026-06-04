@@ -1,392 +1,192 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Exercise 88: The ISS Tracker</title>
-  <style>
-    /* ═══════════════════════════════════════════════════════
-       🎯 EXERCISE 88: The ISS Tracker
-       MODULE: API Quests | TOPIC: CORS proxy + setInterval
-       ═══════════════════════════════════════════════════════
-
-       📖 THE STORY:
-       The ISS circles Earth at 7.66 km/s, completing an orbit
-       every 90 minutes. The open-notify.org API gives the current
-       lat/lon, but its HTTP endpoint gets blocked by browser CORS
-       policy. You'll route the request through the free
-       allorigins.win CORS proxy to work around this. The tracker
-       updates every 5 seconds and also shows who is currently
-       aboard the station.
-
-       🎯 YOUR MISSION:
-       1) Use allorigins proxy: https://api.allorigins.win/get?url=
-          wrapping http://api.open-notify.org/iss-now.json
-       2) Display latitude and longitude updating every 5 seconds
-       3) Show the ISS velocity (constant ~7.66 km/s — hardcoded)
-       4) Fetch http://api.open-notify.org/astros.json (also via proxy)
-          and display each astronaut's name and spacecraft
-       5) Animate the 🛸 emoji to drift slightly on each update
-
-       💡 HINT: The allorigins response wraps the real JSON in
-          { contents: "..." } — you need JSON.parse(data.contents)
-          to get the actual API data.
-    */
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: 'Segoe UI', system-ui, sans-serif;
-      min-height: 100vh;
-      background: #000008;
-      color: #c0d8f0;
-      overflow-x: hidden;
-    }
-
-    /* Starfield */
-    .stars {
-      position: fixed;
-      inset: 0;
-      background:
-        radial-gradient(1px 1px at 10% 15%, #fff 0%, transparent 100%),
-        radial-gradient(1px 1px at 25% 40%, #cde 0%, transparent 100%),
-        radial-gradient(1.5px 1.5px at 40% 10%, #fff 0%, transparent 100%),
-        radial-gradient(1px 1px at 55% 60%, #adf 0%, transparent 100%),
-        radial-gradient(1px 1px at 70% 20%, #fff 0%, transparent 100%),
-        radial-gradient(1px 1px at 80% 75%, #cde 0%, transparent 100%),
-        radial-gradient(1px 1px at 90% 35%, #fff 0%, transparent 100%),
-        radial-gradient(1px 1px at 15% 80%, #adf 0%, transparent 100%),
-        radial-gradient(1.5px 1.5px at 60% 85%, #fff 0%, transparent 100%),
-        radial-gradient(1px 1px at 35% 65%, #cde 0%, transparent 100%);
-      z-index: 0;
-    }
-
-    .content {
-      position: relative;
-      z-index: 1;
-      max-width: 700px;
-      margin: 0 auto;
-      padding: 32px 16px;
-    }
-
-    h1 {
-      text-align: center;
-      font-size: 1.6rem;
-      color: #7dd3fc;
-      margin-bottom: 8px;
-      letter-spacing: 0.03em;
-    }
-
-    .subtitle {
-      text-align: center;
-      color: #4a6a8a;
-      font-size: 0.85rem;
-      margin-bottom: 32px;
-    }
-
-    /* ── ISS Position Card ── */
-    .iss-card {
-      background: rgba(7, 30, 60, 0.7);
-      border: 1px solid #1e3a5f;
-      border-radius: 20px;
-      padding: 32px;
-      text-align: center;
-      margin-bottom: 20px;
-      backdrop-filter: blur(8px);
-    }
-
-    .iss-emoji {
-      font-size: 5rem;
-      display: block;
-      margin-bottom: 16px;
-      animation: drift 4s ease-in-out infinite;
-    }
-
-    @keyframes drift {
-      0%, 100% { transform: translateY(0) rotate(-5deg); }
-      50% { transform: translateY(-10px) rotate(5deg); }
-    }
-
-    .iss-emoji.pulse {
-      animation: pulse-update 0.4s ease;
-    }
-
-    @keyframes pulse-update {
-      0% { transform: scale(1); }
-      50% { transform: scale(1.25) rotate(-5deg); }
-      100% { transform: scale(1) rotate(-5deg); }
-    }
-
-    .coords {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-      margin-bottom: 20px;
-    }
-
-    .coord-box {
-      background: rgba(0,0,0,0.3);
-      border: 1px solid #1e3a5f;
-      border-radius: 12px;
-      padding: 16px;
-    }
-
-    .coord-label {
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      color: #4a8ab0;
-      margin-bottom: 6px;
-    }
-
-    .coord-value {
-      font-size: 1.6rem;
-      font-weight: 300;
-      color: #7dd3fc;
-      letter-spacing: -0.02em;
-    }
-
-    .coord-dir {
-      font-size: 0.8rem;
-      color: #5a9abf;
-      margin-top: 2px;
-    }
-
-    .stats-row {
-      display: flex;
-      justify-content: center;
-      gap: 32px;
-      flex-wrap: wrap;
-    }
-
-    .stat-item {
-      text-align: center;
-    }
-
-    .stat-val {
-      font-size: 1.1rem;
-      color: #93c5fd;
-      font-weight: 600;
-    }
-
-    .stat-lbl {
-      font-size: 0.72rem;
-      color: #4a6a8a;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-
-    .update-badge {
-      margin-top: 16px;
-      font-size: 0.78rem;
-      color: #4a6a8a;
-    }
-
-    .update-dot {
-      display: inline-block;
-      width: 7px;
-      height: 7px;
-      background: #22c55e;
-      border-radius: 50%;
-      margin-right: 6px;
-      animation: blink 1s step-end infinite;
-    }
-    @keyframes blink { 50% { opacity: 0; } }
-
-    /* ── Astronauts ── */
-    .section-title {
-      font-size: 1rem;
-      color: #7dd3fc;
-      font-weight: 600;
-      margin-bottom: 14px;
-    }
-
-    .crew-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-      gap: 10px;
-      margin-bottom: 24px;
-    }
-
-    .crew-card {
-      background: rgba(7,30,60,0.6);
-      border: 1px solid #1e3a5f;
-      border-radius: 12px;
-      padding: 14px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .crew-icon {
-      font-size: 1.8rem;
-      flex-shrink: 0;
-    }
-
-    .crew-name {
-      font-size: 0.88rem;
-      color: #c0d8f0;
-      font-weight: 600;
-      line-height: 1.3;
-    }
-
-    .crew-craft {
-      font-size: 0.75rem;
-      color: #4a8ab0;
-      margin-top: 2px;
-    }
-
-    .error-note {
-      background: rgba(239,68,68,0.1);
-      border: 1px solid rgba(239,68,68,0.3);
-      border-radius: 8px;
-      padding: 10px 14px;
-      color: #fca5a5;
-      font-size: 0.85rem;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ex88 — ISS Tracker</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    background: #05050f;
+    color: #d0e8ff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 30px 20px;
+  }
+  h1 { font-size: 1.8rem; color: #7eb8ff; margin-bottom: 6px; }
+  .subtitle { color: #4a6b8a; font-size: 0.85rem; margin-bottom: 30px; }
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    width: 100%;
+    max-width: 680px;
+    margin-bottom: 24px;
+  }
+  .card {
+    background: #0d1a2d;
+    border: 1px solid #1a2d4a;
+    border-radius: 16px;
+    padding: 24px;
+  }
+  .card-title {
+    font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px;
+    color: #4a6b8a; margin-bottom: 12px;
+  }
+  .coord-val { font-size: 2rem; font-weight: 800; color: #7eb8ff; font-family: 'Courier New', monospace; }
+  .coord-label { font-size: 0.75rem; color: #4a6b8a; margin-top: 4px; }
+  .iss-icon { font-size: 3rem; text-align: center; margin-bottom: 8px; animation: float 3s ease-in-out infinite; }
+  @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  .status-dot { display: inline-block; width: 8px; height: 8px; background: #2ecc71; border-radius: 50%; margin-right: 6px; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.3; } }
+  .live-label { font-size: 0.85rem; color: #2ecc71; }
+  .update-counter { color: #4a6b8a; font-size: 0.8rem; margin-top: 8px; }
+  .map-vis {
+    width: 100%;
+    max-width: 680px;
+    background: #0d1a2d;
+    border: 1px solid #1a2d4a;
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 24px;
+    position: relative;
+    height: 160px;
+    overflow: hidden;
+  }
+  .map-bg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  .globe-text { color: #1a2d4a; font-size: 0.75rem; letter-spacing: 8px; text-transform: uppercase; }
+  .iss-dot {
+    position: absolute;
+    width: 16px; height: 16px;
+    background: #7eb8ff;
+    border-radius: 50%;
+    margin-left: -8px; margin-top: -8px;
+    box-shadow: 0 0 20px #7eb8ff, 0 0 40px rgba(126,184,255,0.4);
+    transition: left 0.5s ease, top 0.5s ease;
+    font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+    background: none;
+  }
+  .astronauts-section {
+    width: 100%; max-width: 680px;
+    background: #0d1a2d; border: 1px solid #1a2d4a; border-radius: 16px; padding: 24px;
+  }
+  .section-title { font-size: 1rem; color: #7eb8ff; margin-bottom: 16px; font-weight: 700; }
+  .astronaut-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .astronaut-card {
+    background: #0a1525; border: 1px solid #1a2d4a; border-radius: 10px;
+    padding: 12px; text-align: center;
+  }
+  .astronaut-icon { font-size: 1.5rem; margin-bottom: 6px; }
+  .astronaut-name { font-size: 0.8rem; color: #a0c4e8; font-weight: 600; }
+  .astronaut-craft { font-size: 0.7rem; color: #4a6b8a; margin-top: 2px; }
+  .error { color: #e74c3c; font-size: 0.85rem; }
+  @media (max-width: 480px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .astronaut-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
 </head>
 <body>
-  <div class="stars"></div>
-  <div class="content">
-    <h1>🛸 ISS Live Tracker</h1>
-    <p class="subtitle">International Space Station position — updates every 5 seconds</p>
+<h1>🛸 ISS Tracker</h1>
+<p class="subtitle">Real-time International Space Station position</p>
 
-    <div class="iss-card">
-      <span class="iss-emoji" id="issEmoji">🛸</span>
-      <div class="coords">
-        <div class="coord-box">
-          <div class="coord-label">Latitude</div>
-          <div class="coord-value" id="lat">—</div>
-          <div class="coord-dir" id="latDir"></div>
-        </div>
-        <div class="coord-box">
-          <div class="coord-label">Longitude</div>
-          <div class="coord-value" id="lon">—</div>
-          <div class="coord-dir" id="lonDir"></div>
-        </div>
-      </div>
-      <div class="stats-row">
-        <div class="stat-item">
-          <div class="stat-val">7.66 km/s</div>
-          <div class="stat-lbl">Orbital Speed</div>
-        </div>
-        <div class="stat-item">
-          <div class="stat-val">~408 km</div>
-          <div class="stat-lbl">Altitude</div>
-        </div>
-        <div class="stat-item">
-          <div class="stat-val">90 min</div>
-          <div class="stat-lbl">Orbit Period</div>
-        </div>
-      </div>
-      <div class="update-badge">
-        <span class="update-dot"></span>
-        <span id="updateTime">Fetching…</span>
-      </div>
-    </div>
-
-    <div class="section-title">👨‍🚀 Current Crew Aboard</div>
-    <div class="crew-grid" id="crewGrid">
-      <div style="color:#4a6a8a;font-size:.85rem">Loading crew info…</div>
-    </div>
-
-    <div id="errorNote" style="display:none"></div>
+<div class="main-grid">
+  <div class="card">
+    <div class="card-title">Latitude</div>
+    <div class="iss-icon">🛸</div>
+    <div class="coord-val" id="lat">—</div>
+    <div class="coord-label">Degrees North/South</div>
   </div>
+  <div class="card">
+    <div class="card-title">Longitude</div>
+    <div style="margin-bottom:8px;margin-top:8px;">
+      <span class="status-dot"></span><span class="live-label">LIVE</span>
+    </div>
+    <div class="coord-val" id="lng">—</div>
+    <div class="coord-label">Degrees East/West</div>
+    <div class="update-counter" id="updateCounter">Updated 0s ago</div>
+  </div>
+</div>
 
-  <script>
-    // ────────────────────────────────────────────────────
-    // ✏️  YOUR CODE BELOW — try building the tracker yourself!
-    // ────────────────────────────────────────────────────
+<div class="map-vis" id="mapVis">
+  <div class="map-bg"><span class="globe-text">EARTH ORBIT · 408 KM ALTITUDE</span></div>
+  <div class="iss-dot" id="issDot">🛸</div>
+</div>
 
-    // ANSWER ─────────────────────────────────────────────
+<div class="astronauts-section">
+  <div class="section-title">👩‍🚀 People in Space</div>
+  <div class="astronaut-grid" id="astronautGrid"><div class="error">Loading…</div></div>
+</div>
 
-    const PROXY = 'https://api.allorigins.win/get?url=';
-    const ISS_URL = encodeURIComponent('http://api.open-notify.org/iss-now.json');
-    const ASTRO_URL = encodeURIComponent('http://api.open-notify.org/astros.json');
+<script>
+const PROXY = 'https://api.allorigins.win/get?url=';
+const ISS_URL = 'http://api.open-notify.org/iss-now.json';
+const ASTRO_URL = 'http://api.open-notify.org/astros.json';
 
-    async function fetchViaProxy(url) {
-      const res = await fetch(PROXY + url);
-      if (!res.ok) throw new Error('Proxy error');
-      const wrapper = await res.json();
-      // allorigins wraps the response body as a string in .contents
-      return JSON.parse(wrapper.contents);
-    }
+let secondsSinceUpdate = 0;
+let counterInterval = null;
 
-    async function updatePosition() {
-      try {
-        const data = await fetchViaProxy(ISS_URL);
-        const lat = parseFloat(data.iss_position.latitude);
-        const lon = parseFloat(data.iss_position.longitude);
+function positionDot(lat, lng) {
+  const mapEl = document.getElementById('mapVis');
+  const dot = document.getElementById('issDot');
+  const w = mapEl.clientWidth;
+  const h = mapEl.clientHeight;
+  // Map lat [-90,90] and lng [-180,180] to pixel position
+  const x = ((lng + 180) / 360) * w;
+  const y = ((90 - lat) / 180) * h;
+  dot.style.left = x + 'px';
+  dot.style.top = y + 'px';
+}
 
-        document.getElementById('lat').textContent = Math.abs(lat).toFixed(4) + '°';
-        document.getElementById('latDir').textContent = lat >= 0 ? 'North' : 'South';
-        document.getElementById('lon').textContent = Math.abs(lon).toFixed(4) + '°';
-        document.getElementById('lonDir').textContent = lon >= 0 ? 'East' : 'West';
-        document.getElementById('updateTime').textContent = `Updated: ${new Date().toLocaleTimeString()}`;
+async function fetchISS() {
+  try {
+    const res = await fetch(PROXY + encodeURIComponent(ISS_URL));
+    const wrapper = await res.json();
+    const data = JSON.parse(wrapper.contents);
+    const lat = parseFloat(data.iss_position.latitude);
+    const lng = parseFloat(data.iss_position.longitude);
 
-        // Pulse animation on update
-        const emoji = document.getElementById('issEmoji');
-        emoji.classList.add('pulse');
-        setTimeout(() => emoji.classList.remove('pulse'), 500);
-      } catch (err) {
-        showError('Could not reach ISS API via proxy. Try refreshing.');
-      }
-    }
+    document.getElementById('lat').textContent = lat.toFixed(4) + '°';
+    document.getElementById('lng').textContent = lng.toFixed(4) + '°';
+    positionDot(lat, lng);
 
-    async function loadCrew() {
-      try {
-        const data = await fetchViaProxy(ASTRO_URL);
-        const people = data.people;
-        const grid = document.getElementById('crewGrid');
+    secondsSinceUpdate = 0;
+    clearInterval(counterInterval);
+    counterInterval = setInterval(() => {
+      secondsSinceUpdate++;
+      document.getElementById('updateCounter').textContent = `Updated ${secondsSinceUpdate}s ago`;
+    }, 1000);
+  } catch (e) {
+    document.getElementById('lat').textContent = 'Error';
+    document.getElementById('lng').textContent = 'Error';
+  }
+}
 
-        if (!people || !people.length) {
-          grid.innerHTML = '<div style="color:#4a6a8a">No crew data available</div>';
-          return;
-        }
+async function fetchAstronauts() {
+  try {
+    const res = await fetch(PROXY + encodeURIComponent(ASTRO_URL));
+    const wrapper = await res.json();
+    const data = JSON.parse(wrapper.contents);
+    document.getElementById('astronautGrid').innerHTML = data.people.map(p => `
+      <div class="astronaut-card">
+        <div class="astronaut-icon">👩‍🚀</div>
+        <div class="astronaut-name">${p.name}</div>
+        <div class="astronaut-craft">${p.craft}</div>
+      </div>
+    `).join('');
+  } catch (e) {
+    document.getElementById('astronautGrid').innerHTML =
+      `<div class="error" style="grid-column:1/-1">Could not load astronaut data.</div>`;
+  }
+}
 
-        grid.innerHTML = people.map(p => `
-          <div class="crew-card">
-            <div class="crew-icon">👨‍🚀</div>
-            <div>
-              <div class="crew-name">${p.name}</div>
-              <div class="crew-craft">🚀 ${p.craft}</div>
-            </div>
-          </div>
-        `).join('');
-
-        document.querySelector('.section-title').textContent =
-          `👨‍🚀 Current Crew Aboard (${people.length} people)`;
-      } catch (err) {
-        document.getElementById('crewGrid').innerHTML =
-          '<div style="color:#4a6a8a;font-size:.85rem">Could not load crew info via proxy.</div>';
-      }
-    }
-
-    function showError(msg) {
-      const el = document.getElementById('errorNote');
-      el.innerHTML = `<div class="error-note">⚠️ ${msg}</div>`;
-      el.style.display = 'block';
-    }
-
-    // Initial load + polling
-    updatePosition();
-    loadCrew();
-    setInterval(updatePosition, 5000);
-  </script>
-
-  <!--
-  ═══════════════════════════════════════════════════════
-  📝 WHAT YOU LEARNED:
-  ✅ CORS policy — browsers block cross-origin requests; a server-side proxy relays them
-  ✅ CORS proxy pattern — wrapping API URLs through allorigins.win/get?url=
-  ✅ Nested JSON parsing — allorigins returns { contents: "..." } requiring two parses
-  ✅ setInterval for polling — updating live data on a regular interval
-  ✅ CSS animation on data change — adding/removing a class to trigger a keyframe
-
-  🔗 BUILDS ON: Exercise 87 — Quote Machine (fetch + setInterval patterns)
-  🚀 NEXT: Exercise 89 — The Number Facts (multiple endpoints + history)
-  ═══════════════════════════════════════════════════════
-  -->
+fetchISS();
+fetchAstronauts();
+setInterval(fetchISS, 5000);
+</script>
 </body>
 </html>

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ex96 — Theme Switcher</title>
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --bg-card: #ffffff;
+    --text: #1e293b;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --accent: #6366f1;
+    --accent-soft: #ede9fe;
+    --shadow: rgba(0,0,0,0.06);
+    --btn-active-text: #6366f1;
+    --btn-active-bg: #ede9fe;
+  }
+  [data-theme="dark"] {
+    --bg: #1a1a2e;
+    --bg-card: #16213e;
+    --text: #e2e8f0;
+    --text-muted: #8b949e;
+    --border: #2d3748;
+    --accent: #60a5fa;
+    --accent-soft: #1e3a5f;
+    --shadow: rgba(0,0,0,0.3);
+    --btn-active-text: #60a5fa;
+    --btn-active-bg: #1e3a5f;
+  }
+  [data-theme="cyberpunk"] {
+    --bg: #000000;
+    --bg-card: #0a0a0a;
+    --text: #f0ff00;
+    --text-muted: #00ffff;
+    --border: #00ffff;
+    --accent: #ff00ff;
+    --accent-soft: #1a001a;
+    --shadow: 0 0 20px rgba(255,0,255,0.2);
+    --btn-active-text: #000;
+    --btn-active-bg: #f0ff00;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    transition: background 0.3s, color 0.3s;
+    padding: 0;
+  }
+
+  /* Header */
+  header {
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 1px 8px var(--shadow);
+    transition: background 0.3s, border-color 0.3s;
+  }
+  .logo { font-size: 1.3rem; font-weight: 800; color: var(--accent); }
+  [data-theme="cyberpunk"] .logo { text-shadow: 0 0 20px var(--accent); }
+
+  /* Theme buttons */
+  .theme-btns { display: flex; gap: 8px; }
+  .theme-btn {
+    display: flex; align-items: center; gap: 8px;
+    padding: 9px 16px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text-muted); cursor: pointer;
+    font-size: 0.82rem; font-weight: 600; transition: all 0.3s;
+  }
+  .theme-btn:hover { border-color: var(--accent); color: var(--text); }
+  .theme-btn.active { background: var(--btn-active-bg); color: var(--btn-active-text); border-color: var(--accent); }
+  .theme-btn svg { width: 15px; height: 15px; }
+  [data-theme="cyberpunk"] .theme-btn.active {
+    box-shadow: 0 0 12px var(--accent);
+  }
+
+  /* Main content */
+  main { max-width: 900px; margin: 0 auto; padding: 48px 24px; }
+  .hero { margin-bottom: 40px; }
+  .hero h1 { font-size: 2.2rem; font-weight: 900; margin-bottom: 12px; color: var(--text); }
+  .hero p {
+    font-size: 1.05rem; color: var(--text-muted); line-height: 1.7;
+    max-width: 600px;
+  }
+  [data-theme="cyberpunk"] .hero h1 { text-shadow: 0 0 20px var(--text); letter-spacing: 2px; }
+
+  /* Cards */
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 32px; }
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 2px 12px var(--shadow);
+    transition: background 0.3s, border-color 0.3s, box-shadow 0.3s, transform 0.2s;
+  }
+  .card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px var(--shadow); }
+  [data-theme="cyberpunk"] .card { border-color: var(--border); }
+  [data-theme="cyberpunk"] .card:hover { box-shadow: 0 0 20px rgba(0,255,255,0.3); }
+  .card-icon { color: var(--accent); margin-bottom: 14px; }
+  .card-icon svg { width: 32px; height: 32px; }
+  .card h3 { font-size: 1rem; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+  .card p { font-size: 0.88rem; color: var(--text-muted); line-height: 1.6; }
+
+  /* Bottom text */
+  .bottom-text {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    color: var(--text-muted);
+    font-size: 0.92rem;
+    line-height: 1.7;
+    transition: background 0.3s;
+  }
+
+  @media (max-width: 600px) {
+    .cards { grid-template-columns: 1fr; }
+    .theme-btns { gap: 4px; }
+    .theme-btn span { display: none; }
+    .theme-btn { padding: 9px 12px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <span id="logoText">⚡ ThemeForge</span>
+  </div>
+  <div class="theme-btns">
+    <button class="theme-btn active" id="btn-light" onclick="setTheme('light')">
+      <i data-lucide="sun"></i><span>Light</span>
+    </button>
+    <button class="theme-btn" id="btn-dark" onclick="setTheme('dark')">
+      <i data-lucide="moon"></i><span>Dark</span>
+    </button>
+    <button class="theme-btn" id="btn-cyberpunk" onclick="setTheme('cyberpunk')">
+      <i data-lucide="zap"></i><span>Cyberpunk</span>
+    </button>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <h1>Beautiful Themes</h1>
+    <p>Switch between Light, Dark, and Cyberpunk themes instantly. CSS variables enable smooth 0.3s transitions across every element. Your preference is saved to localStorage.</p>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <div class="card-icon"><i data-lucide="sun"></i></div>
+      <h3>Light Mode</h3>
+      <p>Clean white backgrounds with high contrast text for well-lit environments.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon"><i data-lucide="moon"></i></div>
+      <h3>Dark Mode</h3>
+      <p>Deep navy backgrounds with blue accents, easy on the eyes at night.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon"><i data-lucide="zap"></i></div>
+      <h3>Cyberpunk</h3>
+      <p>Neon yellow text, cyan borders, and glowing effects on pure black.</p>
+    </div>
+  </div>
+
+  <div class="bottom-text">
+    CSS variables make theming trivial — define your palette once in <code>:root</code> and override in theme selectors. The <code>transition</code> property on body smoothly interpolates all variable-based colors on switch. localStorage persists the user's choice across page reloads.
+  </div>
+</main>
+
+<script>
+lucide.createIcons();
+
+function setTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem('theme', theme);
+  document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('btn-' + theme).classList.add('active');
+}
+
+// Restore saved theme
+const saved = localStorage.getItem('theme') || 'light';
+setTheme(saved);
+</script>
+</body>
+</html>

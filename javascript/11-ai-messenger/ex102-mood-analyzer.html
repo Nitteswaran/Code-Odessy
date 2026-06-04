@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ex102 — Mood Analyzer</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #1a0533, #2d1b69);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 36px 20px;
+    color: white;
+  }
+  h1 { font-size: 1.7rem; margin-bottom: 6px; }
+  .subtitle { color: rgba(255,255,255,0.6); font-size: 0.88rem; margin-bottom: 32px; }
+  .input-card {
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 20px; padding: 28px; width: 100%; max-width: 600px; margin-bottom: 24px;
+  }
+  textarea {
+    width: 100%; padding: 16px; border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.1);
+    color: white; font-size: 0.95rem; resize: vertical; min-height: 140px;
+    outline: none; font-family: inherit; line-height: 1.6; margin-bottom: 14px;
+  }
+  textarea::placeholder { color: rgba(255,255,255,0.4); }
+  textarea:focus { border-color: rgba(255,255,255,0.5); }
+  .btn-analyze {
+    width: 100%; padding: 14px; border-radius: 14px; border: none;
+    background: linear-gradient(135deg, #7c3aed, #5b21b6);
+    color: white; font-size: 1rem; font-weight: 700; cursor: pointer;
+    transition: opacity 0.2s, transform 0.15s;
+  }
+  .btn-analyze:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-analyze:disabled { opacity: 0.5; cursor: default; transform: none; }
+  .loading { text-align: center; padding: 30px; display: none; }
+  .spinner {
+    width: 36px; height: 36px; border: 3px solid rgba(255,255,255,0.2);
+    border-top-color: #a78bfa; border-radius: 50%;
+    animation: spin 0.8s linear infinite; margin: 0 auto 10px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .result-card {
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 20px; padding: 28px; width: 100%; max-width: 600px;
+    display: none; animation: fadeUp 0.4s;
+  }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:none; } }
+
+  .emotion-row { display: flex; gap: 14px; margin-bottom: 24px; flex-wrap: wrap; }
+  .emotion-badge {
+    padding: 12px 24px; border-radius: 50px; font-size: 1rem; font-weight: 800;
+    letter-spacing: 0.5px; text-transform: uppercase;
+  }
+  .primary-badge { font-size: 1.1rem; }
+  .secondary-badge { font-size: 0.9rem; opacity: 0.85; background: rgba(255,255,255,0.1) !important; }
+  /* Emotion colors */
+  .emotion-happy      { background: #fbbf24; color: #1c1700; }
+  .emotion-sad        { background: #3b82f6; color: white; }
+  .emotion-angry      { background: #ef4444; color: white; }
+  .emotion-anxious    { background: #9333ea; color: white; }
+  .emotion-calm       { background: #10b981; color: white; }
+  .emotion-excited    { background: #f97316; color: white; }
+  .emotion-default    { background: rgba(255,255,255,0.2); color: white; }
+
+  .intensity-section { margin-bottom: 24px; }
+  .intensity-label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; opacity: 0.6; margin-bottom: 8px; }
+  .intensity-bar {
+    height: 12px; background: rgba(255,255,255,0.1); border-radius: 6px; overflow: hidden;
+  }
+  .intensity-fill {
+    height: 100%; border-radius: 6px;
+    background: linear-gradient(90deg, #7c3aed, #f97316);
+    transition: width 0.8s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .intensity-num { text-align: right; font-size: 1.2rem; font-weight: 800; margin-top: 6px; color: #f97316; }
+
+  .phrases-section { }
+  .phrases-label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; opacity: 0.6; margin-bottom: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+    padding: 5px 14px; border-radius: 20px; font-size: 0.82rem; color: #d4b8ff;
+  }
+  .error-msg {
+    background: rgba(239,68,68,0.2); border: 1px solid rgba(239,68,68,0.4);
+    border-radius: 12px; padding: 14px 18px; color: #fca5a5;
+    max-width: 600px; width: 100%; text-align: center; display: none;
+  }
+</style>
+</head>
+<body>
+<h1>🔍 Mood Analyzer</h1>
+<p class="subtitle">Paste any text and AI will analyze the emotional tone</p>
+
+<div class="input-card">
+  <textarea id="textInput" placeholder="Paste any text here — journal entry, message, social post, speech… The AI will detect the emotional content and intensity.
+
+Example: 'I just got promoted! Can't believe it happened. Still processing the news, feeling a little overwhelmed but mostly just thrilled. Called my parents and they were so happy for me.'"
+  ></textarea>
+  <button class="btn-analyze" id="btnAnalyze" onclick="analyzeMood()">Analyze Mood 🔍</button>
+</div>
+
+<div class="loading" id="loading"><div class="spinner"></div><div>Analyzing emotional content…</div></div>
+<div class="error-msg" id="errorMsg"></div>
+
+<div class="result-card" id="resultCard">
+  <div class="emotion-row" id="emotionRow"></div>
+  <div class="intensity-section">
+    <div class="intensity-label">Emotional Intensity</div>
+    <div class="intensity-bar"><div class="intensity-fill" id="intensityFill" style="width:0%"></div></div>
+    <div class="intensity-num" id="intensityNum"></div>
+  </div>
+  <div class="phrases-section">
+    <div class="phrases-label">Key Phrases</div>
+    <div class="chips" id="phrasesChips"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// 🔑 SETUP: Get your free API key at console.anthropic.com
+// Replace YOUR_API_KEY_HERE below with your key
+// ═══════════════════════════════════════════════════════
+const API_KEY = "YOUR_API_KEY_HERE";
+const MODEL = "claude-haiku-4-5";
+
+async function callClaude(messages, systemPrompt = "You are a helpful assistant.") {
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": API_KEY,
+      "anthropic-version": "2023-06-01",
+      "anthropic-dangerous-direct-browser-access": "true"
+    },
+    body: JSON.stringify({ model: MODEL, max_tokens: 1024, system: systemPrompt, messages })
+  });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  return data.content[0].text;
+}
+
+const EMOTION_CLASSES = {
+  happy: 'emotion-happy', sad: 'emotion-sad', angry: 'emotion-angry',
+  anxious: 'emotion-anxious', calm: 'emotion-calm', excited: 'emotion-excited',
+};
+
+function getEmotionClass(emotion) {
+  const key = emotion.toLowerCase().split(' ')[0];
+  return EMOTION_CLASSES[key] || 'emotion-default';
+}
+
+function parseResponse(text) {
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+  let primary = '', secondary = '', intensity = 5, phrases = [];
+
+  for (const line of lines) {
+    if (line.startsWith('PRIMARY_EMOTION:')) primary = line.replace('PRIMARY_EMOTION:', '').trim();
+    if (line.startsWith('SECONDARY_EMOTION:')) secondary = line.replace('SECONDARY_EMOTION:', '').trim();
+    if (line.startsWith('INTENSITY:')) {
+      const n = parseInt(line.replace('INTENSITY:', '').trim());
+      if (!isNaN(n)) intensity = Math.min(10, Math.max(1, n));
+    }
+    if (line.startsWith('KEY_PHRASES:')) {
+      const raw = line.replace('KEY_PHRASES:', '').trim();
+      phrases = raw.split(',').map(p => p.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
+    }
+  }
+  return { primary: primary || 'Neutral', secondary: secondary || '', intensity, phrases };
+}
+
+async function analyzeMood() {
+  const text = document.getElementById('textInput').value.trim();
+  if (!text) return;
+
+  document.getElementById('btnAnalyze').disabled = true;
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('resultCard').style.display = 'none';
+  document.getElementById('errorMsg').style.display = 'none';
+
+  const prompt = `Analyze the emotional content of this text. Respond ONLY in this exact format:
+PRIMARY_EMOTION: [one word or short phrase, e.g. happy, sad, anxious, calm, excited, angry]
+SECONDARY_EMOTION: [one word or short phrase]
+INTENSITY: [number 1-10]
+KEY_PHRASES: [comma-separated list of 3-5 key phrases from the text that reveal emotion]
+
+Text to analyze:
+${text}`;
+
+  try {
+    const response = await callClaude([{ role: 'user', content: prompt }]);
+    const result = parseResponse(response);
+
+    // Render emotion badges
+    const row = document.getElementById('emotionRow');
+    row.innerHTML = `
+      <span class="emotion-badge primary-badge ${getEmotionClass(result.primary)}">${result.primary}</span>
+      ${result.secondary ? `<span class="emotion-badge secondary-badge">${result.secondary}</span>` : ''}
+    `;
+
+    // Intensity bar
+    setTimeout(() => {
+      document.getElementById('intensityFill').style.width = `${result.intensity * 10}%`;
+    }, 100);
+    document.getElementById('intensityNum').textContent = `${result.intensity} / 10`;
+
+    // Key phrases
+    document.getElementById('phrasesChips').innerHTML = result.phrases.length
+      ? result.phrases.map(p => `<div class="chip">"${p}"</div>`).join('')
+      : '<div class="chip">No key phrases detected</div>';
+
+    document.getElementById('resultCard').style.display = 'block';
+  } catch (e) {
+    document.getElementById('errorMsg').textContent = '⚠️ Error: ' + e.message;
+    document.getElementById('errorMsg').style.display = 'block';
+  } finally {
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('btnAnalyze').disabled = false;
+  }
+}
+</script>
+</body>
+</html>

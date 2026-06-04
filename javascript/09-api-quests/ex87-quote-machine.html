@@ -1,454 +1,180 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Exercise 87: The Quote Machine</title>
-  <style>
-    /* ═══════════════════════════════════════════════════════
-       🎯 EXERCISE 87: The Quote Machine
-       MODULE: API Quests | TOPIC: localStorage + CSS animations
-       ═══════════════════════════════════════════════════════
-
-       📖 THE STORY:
-       A mindfulness app wants a daily-quote feature. Each click
-       fetches a fresh quote from quotable.io, fades it in
-       smoothly, and lets users save their favourites to local
-       storage. Saved quotes persist across page reloads — no
-       database needed. A clipboard copy button makes sharing
-       one-tap easy.
-
-       🎯 YOUR MISSION:
-       1) Fetch https://api.quotable.io/random on "New Quote" click
-       2) Display quote text, author, and tag chips
-       3) Add a fade-out/fade-in animation between quotes
-       4) "Save ❤️" stores the quote in localStorage under "savedQuotes"
-       5) Favorites panel lists saved quotes with a copy and delete button
-       6) Show a loading spinner while the fetch is in-flight
-
-       💡 HINT: localStorage only stores strings — use
-          JSON.stringify() to save an array and JSON.parse() to read it back.
-    */
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: 'Georgia', serif;
-      min-height: 100vh;
-      background: linear-gradient(135deg, #1a0533 0%, #2d0a5c 50%, #1a0533 100%);
-      color: #e8d5f5;
-      padding: 32px 16px;
-    }
-
-    .container { max-width: 680px; margin: 0 auto; }
-
-    h1 {
-      text-align: center;
-      font-size: 1.6rem;
-      color: #d4a8ff;
-      margin-bottom: 32px;
-      font-weight: normal;
-      letter-spacing: 0.02em;
-    }
-
-    /* ── Quote Card ── */
-    .quote-card {
-      background: rgba(255,255,255,0.06);
-      border: 1px solid rgba(212,168,255,0.2);
-      border-radius: 20px;
-      padding: 40px 36px;
-      text-align: center;
-      margin-bottom: 20px;
-      position: relative;
-    }
-
-    .quote-mark {
-      font-size: 5rem;
-      line-height: 0.5;
-      color: rgba(212,168,255,0.25);
-      font-family: Georgia, serif;
-      position: absolute;
-      top: 20px;
-      left: 28px;
-    }
-
-    .quote-content {
-      transition: opacity 0.4s ease;
-    }
-
-    .quote-content.fade-out { opacity: 0; }
-
-    .quote-text {
-      font-size: 1.25rem;
-      line-height: 1.7;
-      color: #f0e4ff;
-      margin-bottom: 20px;
-      font-style: italic;
-      min-height: 80px;
-    }
-
-    .quote-author {
-      font-size: 1rem;
-      color: #b088d8;
-      font-family: 'Segoe UI', sans-serif;
-      margin-bottom: 16px;
-    }
-
-    .tags-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      justify-content: center;
-      margin-bottom: 24px;
-    }
-
-    .tag-chip {
-      padding: 3px 10px;
-      background: rgba(212,168,255,0.12);
-      border: 1px solid rgba(212,168,255,0.25);
-      border-radius: 12px;
-      font-size: 0.75rem;
-      color: #c09ae0;
-      font-family: 'Segoe UI', sans-serif;
-    }
-
-    .card-actions {
-      display: flex;
-      gap: 10px;
-      justify-content: center;
-      flex-wrap: wrap;
-    }
-
-    .btn {
-      padding: 10px 22px;
-      border-radius: 10px;
-      cursor: pointer;
-      font-size: 0.9rem;
-      font-weight: 600;
-      border: none;
-      transition: all 0.2s;
-      font-family: 'Segoe UI', sans-serif;
-    }
-
-    .btn-primary {
-      background: #7c3aed;
-      color: #fff;
-    }
-    .btn-primary:hover { background: #6d28d9; transform: translateY(-1px); }
-    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
-
-    .btn-save {
-      background: rgba(212,168,255,0.12);
-      border: 1px solid rgba(212,168,255,0.3);
-      color: #d4a8ff;
-    }
-    .btn-save:hover { background: rgba(212,168,255,0.2); }
-    .btn-save.saved { color: #f472b6; border-color: rgba(244,114,182,0.4); }
-
-    .btn-copy {
-      background: rgba(255,255,255,0.06);
-      border: 1px solid rgba(255,255,255,0.15);
-      color: #aaa;
-    }
-    .btn-copy:hover { background: rgba(255,255,255,0.1); color: #eee; }
-
-    /* ── Spinner ── */
-    .spinner {
-      width: 32px;
-      height: 32px;
-      border: 3px solid rgba(212,168,255,0.15);
-      border-top-color: #7c3aed;
-      border-radius: 50%;
-      animation: spin 0.7s linear infinite;
-      margin: 20px auto;
-      display: none;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    /* ── Favorites ── */
-    .fav-section {
-      margin-top: 32px;
-    }
-
-    .fav-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-    }
-
-    .fav-title {
-      font-size: 1rem;
-      color: #b088d8;
-      font-family: 'Segoe UI', sans-serif;
-      font-weight: 600;
-    }
-
-    .btn-clear-all {
-      background: none;
-      border: 1px solid rgba(248,113,113,0.3);
-      border-radius: 6px;
-      color: #f87171;
-      padding: 4px 10px;
-      cursor: pointer;
-      font-size: 0.78rem;
-    }
-    .btn-clear-all:hover { background: rgba(248,113,113,0.1); }
-
-    .fav-empty {
-      color: #5a3d80;
-      font-size: 0.9rem;
-      text-align: center;
-      padding: 20px;
-      font-family: 'Segoe UI', sans-serif;
-    }
-
-    .fav-item {
-      background: rgba(255,255,255,0.04);
-      border: 1px solid rgba(212,168,255,0.12);
-      border-radius: 12px;
-      padding: 14px 16px;
-      margin-bottom: 10px;
-      font-family: 'Segoe UI', sans-serif;
-    }
-
-    .fav-text {
-      font-size: 0.9rem;
-      color: #ddd;
-      font-style: italic;
-      margin-bottom: 6px;
-      line-height: 1.5;
-    }
-
-    .fav-author {
-      font-size: 0.8rem;
-      color: #8b5cf6;
-      margin-bottom: 10px;
-    }
-
-    .fav-actions {
-      display: flex;
-      gap: 8px;
-    }
-
-    .fav-btn {
-      padding: 4px 10px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 0.78rem;
-      border: 1px solid;
-      transition: all 0.15s;
-    }
-
-    .fav-copy {
-      background: rgba(255,255,255,0.05);
-      border-color: rgba(255,255,255,0.15);
-      color: #aaa;
-    }
-    .fav-copy:hover { background: rgba(255,255,255,0.1); }
-
-    .fav-delete {
-      background: rgba(248,113,113,0.08);
-      border-color: rgba(248,113,113,0.25);
-      color: #f87171;
-    }
-    .fav-delete:hover { background: rgba(248,113,113,0.15); }
-
-    .toast {
-      position: fixed;
-      bottom: 24px;
-      left: 50%;
-      transform: translateX(-50%) translateY(80px);
-      background: #7c3aed;
-      color: #fff;
-      padding: 10px 22px;
-      border-radius: 20px;
-      font-size: 0.88rem;
-      font-family: 'Segoe UI', sans-serif;
-      transition: transform 0.3s;
-      white-space: nowrap;
-    }
-    .toast.show { transform: translateX(-50%) translateY(0); }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ex87 — Quote Machine</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Georgia', serif;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 30px 20px;
+  }
+  h1 { color: white; font-size: 1.4rem; margin-bottom: 24px; font-style: italic; opacity: 0.9; }
+  .quote-card {
+    background: white;
+    border-radius: 20px;
+    padding: 40px 36px;
+    max-width: 640px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    transition: opacity 0.4s ease;
+    margin-bottom: 20px;
+  }
+  .quote-card.fade { opacity: 0; }
+  .quote-mark { font-size: 5rem; color: #764ba2; line-height: 0.5; margin-bottom: 16px; }
+  .quote-text { font-size: 1.25rem; line-height: 1.7; color: #333; margin-bottom: 20px; font-style: italic; }
+  .quote-author { font-size: 1rem; color: #764ba2; font-weight: 700; font-style: normal; margin-bottom: 16px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 24px; }
+  .tag {
+    background: #f0ecff; color: #764ba2; font-size: 0.7rem;
+    padding: 3px 10px; border-radius: 20px; font-family: sans-serif;
+  }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
+  button {
+    padding: 10px 18px; border-radius: 10px; border: none; cursor: pointer;
+    font-size: 0.9rem; font-weight: 600; transition: all 0.2s; font-family: sans-serif;
+  }
+  .btn-new { background: #764ba2; color: white; flex: 1; }
+  .btn-new:hover { background: #5e3a82; transform: translateY(-1px); }
+  .btn-new:disabled { opacity: 0.6; cursor: default; transform: none; }
+  .btn-save { background: #ffeaea; color: #e74c3c; }
+  .btn-save:hover { background: #ffd6d6; }
+  .btn-copy { background: #eafff4; color: #27ae60; }
+  .btn-copy:hover { background: #d0f5e3; }
+  .panel-toggle {
+    background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.4);
+    width: 100%; max-width: 640px; margin-bottom: 16px;
+    padding: 10px; border-radius: 10px; font-family: sans-serif;
+  }
+  .panel-toggle:hover { background: rgba(255,255,255,0.3); }
+  .saved-panel {
+    background: white; border-radius: 16px; padding: 24px;
+    max-width: 640px; width: 100%; display: none; max-height: 350px; overflow-y: auto;
+  }
+  .saved-title { font-family: sans-serif; font-size: 0.85rem; color: #999; margin-bottom: 14px; text-transform: uppercase; letter-spacing: 1px; }
+  .saved-item {
+    background: #f9f6ff; border-radius: 10px; padding: 14px 16px;
+    margin-bottom: 10px; position: relative; border-left: 3px solid #764ba2;
+  }
+  .saved-quote { font-size: 0.9rem; color: #444; margin-bottom: 4px; font-style: italic; }
+  .saved-author { font-size: 0.8rem; color: #764ba2; font-weight: 600; font-family: sans-serif; }
+  .btn-remove {
+    position: absolute; top: 10px; right: 10px; background: none;
+    color: #ccc; font-size: 1rem; padding: 2px 6px; border-radius: 4px;
+  }
+  .btn-remove:hover { color: #e74c3c; background: #ffeaea; }
+  .empty-saved { color: #aaa; font-size: 0.9rem; text-align: center; padding: 20px; font-family: sans-serif; }
+  .loading-text { color: rgba(255,255,255,0.7); font-size: 0.9rem; font-family: sans-serif; }
+</style>
 </head>
 <body>
-  <div class="container">
-    <h1>✨ The Quote Machine</h1>
+<h1>✨ Quote Machine</h1>
 
-    <div class="quote-card">
-      <div class="quote-mark">"</div>
-      <div class="spinner" id="spinner"></div>
-      <div class="quote-content" id="quoteContent">
-        <div class="quote-text" id="quoteText">Click "New Quote" to fetch an inspiring quote…</div>
-        <div class="quote-author" id="quoteAuthor"></div>
-        <div class="tags-row" id="tagsRow"></div>
-        <div class="card-actions">
-          <button class="btn btn-primary" id="newQuoteBtn" onclick="newQuote()">New Quote 🎲</button>
-          <button class="btn btn-save" id="saveBtn" onclick="saveQuote()">Save ❤️</button>
-          <button class="btn btn-copy" onclick="copyCurrentQuote()">Copy 📋</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="fav-section">
-      <div class="fav-header">
-        <div class="fav-title">❤️ Favorites (<span id="favCount">0</span>)</div>
-        <button class="btn-clear-all" onclick="clearAll()">Clear All</button>
-      </div>
-      <div id="favList"></div>
-    </div>
+<div class="quote-card" id="quoteCard">
+  <div class="quote-mark">"</div>
+  <div class="quote-text" id="quoteText">Loading a great quote…</div>
+  <div class="quote-author" id="quoteAuthor"></div>
+  <div class="tags" id="quoteTags"></div>
+  <div class="btn-row">
+    <button class="btn-new" id="btnNew" onclick="fetchQuote()">🔀 New Quote</button>
+    <button class="btn-save" onclick="saveQuote()">❤️ Save</button>
+    <button class="btn-copy" onclick="copyQuote()">📋 Copy</button>
   </div>
+</div>
 
-  <div class="toast" id="toast"></div>
+<button class="panel-toggle" onclick="togglePanel()">📚 Saved Quotes (<span id="savedCount">0</span>)</button>
 
-  <script>
-    // ────────────────────────────────────────────────────
-    // ✏️  YOUR CODE BELOW — try building the quote machine yourself!
-    // ────────────────────────────────────────────────────
+<div class="saved-panel" id="savedPanel">
+  <div class="saved-title">Saved Quotes</div>
+  <div id="savedList"></div>
+</div>
 
-    // ANSWER ─────────────────────────────────────────────
+<script>
+let currentQuote = null;
+let savedQuotes = JSON.parse(localStorage.getItem('savedQuotes') || '[]');
 
-    let currentQuote = null;
-    const STORAGE_KEY = 'savedQuotes';
+function renderSaved() {
+  const list = document.getElementById('savedList');
+  document.getElementById('savedCount').textContent = savedQuotes.length;
+  if (savedQuotes.length === 0) {
+    list.innerHTML = '<div class="empty-saved">No saved quotes yet. Hit ❤️ to save one!</div>';
+    return;
+  }
+  list.innerHTML = savedQuotes.map((q, i) => `
+    <div class="saved-item">
+      <div class="saved-quote">"${q.text}"</div>
+      <div class="saved-author">— ${q.author}</div>
+      <button class="btn-remove" onclick="removeQuote(${i})">✕</button>
+    </div>
+  `).join('');
+}
 
-    function getSavedQuotes() {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    }
+function removeQuote(i) {
+  savedQuotes.splice(i, 1);
+  localStorage.setItem('savedQuotes', JSON.stringify(savedQuotes));
+  renderSaved();
+}
 
-    function saveToStorage(quotes) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(quotes));
-    }
+function saveQuote() {
+  if (!currentQuote) return;
+  const already = savedQuotes.some(q => q.text === currentQuote.content);
+  if (!already) {
+    savedQuotes.unshift({ text: currentQuote.content, author: currentQuote.author });
+    localStorage.setItem('savedQuotes', JSON.stringify(savedQuotes));
+    renderSaved();
+  }
+}
 
-    function showToast(msg) {
-      const t = document.getElementById('toast');
-      t.textContent = msg;
-      t.classList.add('show');
-      setTimeout(() => t.classList.remove('show'), 2200);
-    }
+function copyQuote() {
+  if (!currentQuote) return;
+  const text = `"${currentQuote.content}" — ${currentQuote.author}`;
+  navigator.clipboard.writeText(text).catch(() => {});
+  const btn = document.querySelector('.btn-copy');
+  const orig = btn.textContent;
+  btn.textContent = '✅ Copied!';
+  setTimeout(() => btn.textContent = orig, 2000);
+}
 
-    async function newQuote() {
-      const btn = document.getElementById('newQuoteBtn');
-      const content = document.getElementById('quoteContent');
-      const spinner = document.getElementById('spinner');
+function togglePanel() {
+  const panel = document.getElementById('savedPanel');
+  panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+}
 
-      btn.disabled = true;
+async function fetchQuote() {
+  const card = document.getElementById('quoteCard');
+  const btnNew = document.getElementById('btnNew');
+  card.classList.add('fade');
+  btnNew.disabled = true;
 
-      // Fade out
-      content.classList.add('fade-out');
-      await new Promise(r => setTimeout(r, 350));
-      spinner.style.display = 'block';
-      content.style.display = 'none';
+  await new Promise(r => setTimeout(r, 400));
 
-      try {
-        const res = await fetch('https://api.quotable.io/random');
-        if (!res.ok) throw new Error('API error');
-        currentQuote = await res.json();
-        renderQuote(currentQuote);
-      } catch (err) {
-        document.getElementById('quoteText').textContent = 'Could not fetch a quote. Check your connection.';
-        document.getElementById('quoteAuthor').textContent = '';
-        document.getElementById('tagsRow').innerHTML = '';
-      } finally {
-        spinner.style.display = 'none';
-        content.style.display = 'block';
-        content.classList.remove('fade-out');
-        btn.disabled = false;
+  try {
+    const res = await fetch('https://api.quotable.io/random');
+    if (!res.ok) throw new Error();
+    currentQuote = await res.json();
 
-        // Reset save button
-        document.getElementById('saveBtn').textContent = 'Save ❤️';
-        document.getElementById('saveBtn').classList.remove('saved');
-      }
-    }
+    document.getElementById('quoteText').textContent = currentQuote.content;
+    document.getElementById('quoteAuthor').textContent = '— ' + currentQuote.author;
+    document.getElementById('quoteTags').innerHTML =
+      (currentQuote.tags || []).map(t => `<span class="tag">${t}</span>`).join('');
+  } catch {
+    document.getElementById('quoteText').textContent = 'Could not load quote. Check your connection.';
+    document.getElementById('quoteAuthor').textContent = '';
+  }
 
-    function renderQuote(q) {
-      document.getElementById('quoteText').textContent = `"${q.content}"`;
-      document.getElementById('quoteAuthor').textContent = `— ${q.author}`;
-      document.getElementById('tagsRow').innerHTML =
-        (q.tags || []).map(t => `<span class="tag-chip">${t}</span>`).join('');
-    }
+  card.classList.remove('fade');
+  btnNew.disabled = false;
+}
 
-    function saveQuote() {
-      if (!currentQuote) return;
-      const quotes = getSavedQuotes();
-      if (quotes.find(q => q._id === currentQuote._id)) {
-        showToast('Already saved!');
-        return;
-      }
-      quotes.unshift({ _id: currentQuote._id, content: currentQuote.content, author: currentQuote.author });
-      saveToStorage(quotes);
-      document.getElementById('saveBtn').textContent = 'Saved ✓';
-      document.getElementById('saveBtn').classList.add('saved');
-      renderFavorites();
-      showToast('Quote saved to favourites!');
-    }
-
-    function copyCurrentQuote() {
-      if (!currentQuote) return;
-      const text = `"${currentQuote.content}" — ${currentQuote.author}`;
-      navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard!')).catch(() => showToast('Copy failed'));
-    }
-
-    function renderFavorites() {
-      const quotes = getSavedQuotes();
-      document.getElementById('favCount').textContent = quotes.length;
-
-      if (!quotes.length) {
-        document.getElementById('favList').innerHTML = '<div class="fav-empty">No saved quotes yet. Hit "Save ❤️" on a quote you love!</div>';
-        return;
-      }
-
-      document.getElementById('favList').innerHTML = quotes.map((q, i) => `
-        <div class="fav-item" id="fav-${i}">
-          <div class="fav-text">"${q.content}"</div>
-          <div class="fav-author">— ${q.author}</div>
-          <div class="fav-actions">
-            <button class="fav-btn fav-copy" onclick="copyFav(${i})">Copy 📋</button>
-            <button class="fav-btn fav-delete" onclick="deleteFav(${i})">Remove</button>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    function copyFav(i) {
-      const q = getSavedQuotes()[i];
-      navigator.clipboard.writeText(`"${q.content}" — ${q.author}`)
-        .then(() => showToast('Copied!'))
-        .catch(() => showToast('Copy failed'));
-    }
-
-    function deleteFav(i) {
-      const quotes = getSavedQuotes();
-      quotes.splice(i, 1);
-      saveToStorage(quotes);
-      renderFavorites();
-    }
-
-    function clearAll() {
-      if (!getSavedQuotes().length) return;
-      if (confirm('Clear all saved quotes?')) {
-        localStorage.removeItem(STORAGE_KEY);
-        renderFavorites();
-        showToast('All favourites cleared.');
-      }
-    }
-
-    // Init
-    renderFavorites();
-    newQuote();
-  </script>
-
-  <!--
-  ═══════════════════════════════════════════════════════
-  📝 WHAT YOU LEARNED:
-  ✅ localStorage — JSON.stringify/parse to persist complex data across sessions
-  ✅ CSS fade animation — toggling a class + a short setTimeout for smooth transitions
-  ✅ async/await with UI state — disabling buttons and showing spinners during fetches
-  ✅ Clipboard API — navigator.clipboard.writeText() for one-click sharing
-  ✅ Deduplication — checking an array before inserting to avoid duplicates
-
-  🔗 BUILDS ON: Exercise 86 — GitHub Profile (async fetch, multiple endpoints)
-  🚀 NEXT: Exercise 88 — The ISS Tracker (setInterval + CORS proxy)
-  ═══════════════════════════════════════════════════════
-  -->
+renderSaved();
+fetchQuote();
+</script>
 </body>
 </html>

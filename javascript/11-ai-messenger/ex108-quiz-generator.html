@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ex108 — Quiz Generator</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+    display: flex; flex-direction: column; align-items: center;
+    padding: 36px 20px; color: white;
+  }
+  h1 { font-size: 1.7rem; margin-bottom: 6px; }
+  .subtitle { color: rgba(255,255,255,0.5); font-size: 0.88rem; margin-bottom: 32px; }
+  .setup-card {
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 20px; padding: 28px; width: 100%; max-width: 580px; margin-bottom: 24px;
+  }
+  .row { margin-bottom: 16px; }
+  .lbl { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px; color: rgba(255,255,255,0.5); margin-bottom: 8px; }
+  input[type="text"] {
+    width: 100%; padding: 13px 16px; border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.1);
+    color: white; font-size: 0.95rem; outline: none; font-family: inherit;
+  }
+  input::placeholder { color: rgba(255,255,255,0.35); }
+  input:focus { border-color: rgba(255,255,255,0.5); }
+  .difficulty-btns { display: flex; gap: 8px; }
+  .diff-btn {
+    flex: 1; padding: 10px; border-radius: 10px; border: 2px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.7);
+    cursor: pointer; font-size: 0.85rem; font-weight: 600; transition: all 0.2s;
+  }
+  .diff-btn:hover { border-color: rgba(255,255,255,0.5); color: white; }
+  .diff-btn.active { background: rgba(255,255,255,0.2); border-color: white; color: white; }
+  .btn-generate {
+    width: 100%; padding: 14px; border-radius: 14px; border: none;
+    background: linear-gradient(135deg, #0ea5e9, #0284c7);
+    color: white; font-size: 1rem; font-weight: 700; cursor: pointer;
+    transition: opacity 0.2s; margin-top: 4px;
+  }
+  .btn-generate:hover { opacity: 0.9; }
+  .btn-generate:disabled { opacity: 0.5; cursor: default; }
+  .loading { text-align: center; padding: 30px; display: none; }
+  .spinner {
+    width: 36px; height: 36px; border: 3px solid rgba(255,255,255,0.2);
+    border-top-color: #0ea5e9; border-radius: 50%;
+    animation: spin 0.8s linear infinite; margin: 0 auto 10px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Question card */
+  .quiz-card {
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 20px; padding: 28px; width: 100%; max-width: 580px;
+    display: none; animation: fadeUp 0.4s;
+  }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
+  .q-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 20px;
+  }
+  .q-num { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px; color: rgba(255,255,255,0.5); }
+  .q-score { font-size: 0.9rem; font-weight: 700; color: #0ea5e9; }
+  .q-text { font-size: 1.05rem; font-weight: 600; color: white; line-height: 1.6; margin-bottom: 20px; }
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option-btn {
+    width: 100%; padding: 13px 18px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.06); color: white; text-align: left;
+    cursor: pointer; font-size: 0.9rem; font-family: inherit; transition: all 0.2s;
+    display: flex; gap: 12px; align-items: center;
+  }
+  .option-btn:hover:not(:disabled) { border-color: #0ea5e9; background: rgba(14,165,233,0.1); }
+  .option-btn:disabled { cursor: default; }
+  .option-btn.correct { background: rgba(34,197,94,0.2); border-color: #22c55e; }
+  .option-btn.wrong   { background: rgba(239,68,68,0.2);  border-color: #ef4444; }
+  .opt-letter {
+    width: 26px; height: 26px; border-radius: 6px; background: rgba(255,255,255,0.1);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.8rem; font-weight: 700; flex-shrink: 0;
+  }
+  .correct .opt-letter { background: rgba(34,197,94,0.3); }
+  .wrong .opt-letter   { background: rgba(239,68,68,0.3); }
+  .explanation-box {
+    background: rgba(255,255,255,0.06); border-radius: 10px; padding: 14px 16px;
+    margin-top: 16px; font-size: 0.85rem; color: rgba(255,255,255,0.8); line-height: 1.6;
+    display: none; border-left: 3px solid #0ea5e9;
+  }
+  .btn-next {
+    width: 100%; padding: 12px; border-radius: 12px; border: none;
+    background: #0ea5e9; color: white; font-size: 0.95rem; font-weight: 700;
+    cursor: pointer; margin-top: 16px; display: none; transition: background 0.2s;
+  }
+  .btn-next:hover { background: #0284c7; }
+
+  /* Score screen */
+  .score-screen {
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 20px; padding: 36px 28px; width: 100%; max-width: 580px;
+    text-align: center; display: none; animation: fadeUp 0.4s;
+  }
+  .score-emoji { font-size: 3.5rem; margin-bottom: 12px; }
+  .score-num { font-size: 2.5rem; font-weight: 900; color: #0ea5e9; margin-bottom: 8px; }
+  .score-label { color: rgba(255,255,255,0.6); font-size: 0.9rem; margin-bottom: 24px; }
+  .btn-retry {
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+    color: white; padding: 12px 28px; border-radius: 12px; cursor: pointer;
+    font-size: 0.95rem; font-weight: 600; font-family: inherit;
+  }
+  .btn-retry:hover { background: rgba(255,255,255,0.2); }
+  .error-msg {
+    background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.3);
+    border-radius: 10px; padding: 12px; color: #fca5a5;
+    max-width: 580px; width: 100%; text-align: center; display: none;
+  }
+</style>
+</head>
+<body>
+<h1>📝 Quiz Generator</h1>
+<p class="subtitle">AI generates a 3-question quiz on any topic</p>
+
+<div class="setup-card" id="setupCard">
+  <div class="row">
+    <div class="lbl">Topic</div>
+    <input type="text" id="topicInput" placeholder="e.g. World War II, JavaScript, Solar System…" value="JavaScript" />
+  </div>
+  <div class="row">
+    <div class="lbl">Difficulty</div>
+    <div class="difficulty-btns">
+      <button class="diff-btn" onclick="setDiff(this,'Easy')">🟢 Easy</button>
+      <button class="diff-btn active" onclick="setDiff(this,'Medium')">🟡 Medium</button>
+      <button class="diff-btn" onclick="setDiff(this,'Hard')">🔴 Hard</button>
+    </div>
+  </div>
+  <button class="btn-generate" id="btnGenerate" onclick="generateQuiz()">Generate Quiz 📝</button>
+</div>
+
+<div class="loading" id="loading"><div class="spinner"></div><div>Generating quiz questions…</div></div>
+<div class="error-msg" id="errorMsg"></div>
+
+<div class="quiz-card" id="quizCard">
+  <div class="q-header">
+    <div class="q-num" id="qNum">Question 1 of 3</div>
+    <div class="q-score" id="qScore"></div>
+  </div>
+  <div class="q-text" id="qText"></div>
+  <div class="options" id="optionsList"></div>
+  <div class="explanation-box" id="explanationBox"></div>
+  <button class="btn-next" id="btnNext" onclick="nextQuestion()">Next Question →</button>
+</div>
+
+<div class="score-screen" id="scoreScreen">
+  <div class="score-emoji" id="scoreEmoji"></div>
+  <div class="score-num" id="scoreNum"></div>
+  <div class="score-label" id="scoreLabel"></div>
+  <button class="btn-retry" onclick="retryQuiz()">Try Another Quiz 🔄</button>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// 🔑 SETUP: Get your free API key at console.anthropic.com
+// Replace YOUR_API_KEY_HERE below with your key
+// ═══════════════════════════════════════════════════════
+const API_KEY = "YOUR_API_KEY_HERE";
+const MODEL = "claude-haiku-4-5";
+
+async function callClaude(messages, systemPrompt = "You are a helpful assistant.") {
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": API_KEY,
+      "anthropic-version": "2023-06-01",
+      "anthropic-dangerous-direct-browser-access": "true"
+    },
+    body: JSON.stringify({ model: MODEL, max_tokens: 1500, system: systemPrompt, messages })
+  });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  return data.content[0].text;
+}
+
+let difficulty = 'Medium';
+let questions = [];
+let currentQ = 0;
+let score = 0;
+let answered = false;
+
+function setDiff(btn, d) {
+  difficulty = d;
+  document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function parseQuiz(text) {
+  const qs = [];
+  const blocks = text.split(/Q\d+:|QUESTION \d+:/i).filter(Boolean);
+  for (const block of blocks) {
+    const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
+    if (lines.length < 2) continue;
+    let question = lines[0].replace(/^Q:\s*|Question:\s*/i, '').trim();
+    const options = [];
+    let correctLetter = '', explanation = '';
+    for (let i = 1; i < lines.length; i++) {
+      const line = lines[i];
+      if (/^[A-D][).]\s/.test(line)) {
+        options.push(line.replace(/^([A-D])[).]\s*/, '').trim());
+      } else if (/^ANSWER:|^CORRECT:/i.test(line)) {
+        const m = line.match(/[A-D]/);
+        if (m) correctLetter = m[0];
+      } else if (/^EXPLANATION:/i.test(line)) {
+        explanation = line.replace(/^EXPLANATION:\s*/i, '').trim();
+      }
+    }
+    if (options.length === 4 && correctLetter) {
+      const correctIdx = correctLetter.charCodeAt(0) - 65;
+      qs.push({ question, options, correct: correctIdx, explanation });
+    }
+  }
+  return qs;
+}
+
+async function generateQuiz() {
+  const topic = document.getElementById('topicInput').value.trim();
+  if (!topic) return;
+
+  document.getElementById('btnGenerate').disabled = true;
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('setupCard').style.display = 'none';
+  document.getElementById('errorMsg').style.display = 'none';
+  document.getElementById('quizCard').style.display = 'none';
+  document.getElementById('scoreScreen').style.display = 'none';
+
+  const prompt = `Create exactly 3 multiple choice questions about "${topic}" at ${difficulty} difficulty level.
+
+Format each question EXACTLY like this:
+Q1:
+[question text]
+A) [option]
+B) [option]
+C) [option]
+D) [option]
+ANSWER: [letter]
+EXPLANATION: [brief explanation of why the answer is correct]
+
+Q2:
+[repeat same format]
+
+Q3:
+[repeat same format]`;
+
+  try {
+    const response = await callClaude([{ role: 'user', content: prompt }]);
+    const parsed = parseQuiz(response);
+    if (parsed.length < 3) throw new Error('Could not parse 3 questions from response. Please try again.');
+    questions = parsed.slice(0, 3);
+    currentQ = 0;
+    score = 0;
+    showQuestion();
+    document.getElementById('quizCard').style.display = 'block';
+  } catch (e) {
+    document.getElementById('setupCard').style.display = 'block';
+    document.getElementById('errorMsg').textContent = '⚠️ ' + e.message;
+    document.getElementById('errorMsg').style.display = 'block';
+  } finally {
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('btnGenerate').disabled = false;
+  }
+}
+
+function showQuestion() {
+  const q = questions[currentQ];
+  answered = false;
+  document.getElementById('qNum').textContent = `Question ${currentQ + 1} of ${questions.length}`;
+  document.getElementById('qScore').textContent = `Score: ${score}/${currentQ}`;
+  document.getElementById('qText').textContent = q.question;
+  document.getElementById('explanationBox').style.display = 'none';
+  document.getElementById('btnNext').style.display = 'none';
+
+  const letters = ['A','B','C','D'];
+  document.getElementById('optionsList').innerHTML = q.options.map((opt, i) => `
+    <button class="option-btn" onclick="selectAnswer(${i})">
+      <span class="opt-letter">${letters[i]}</span>
+      ${opt}
+    </button>
+  `).join('');
+}
+
+function selectAnswer(idx) {
+  if (answered) return;
+  answered = true;
+  const q = questions[currentQ];
+  const btns = document.querySelectorAll('.option-btn');
+
+  btns.forEach(b => b.disabled = true);
+  btns[q.correct].classList.add('correct');
+  if (idx !== q.correct) btns[idx].classList.add('wrong');
+  else score++;
+
+  document.getElementById('qScore').textContent = `Score: ${score}/${currentQ + 1}`;
+
+  if (q.explanation) {
+    const expBox = document.getElementById('explanationBox');
+    expBox.textContent = '💡 ' + q.explanation;
+    expBox.style.display = 'block';
+  }
+
+  const btnNext = document.getElementById('btnNext');
+  btnNext.textContent = currentQ < questions.length - 1 ? 'Next Question →' : 'See Results 🎉';
+  btnNext.style.display = 'block';
+}
+
+function nextQuestion() {
+  currentQ++;
+  if (currentQ >= questions.length) {
+    showScore();
+  } else {
+    showQuestion();
+  }
+}
+
+function showScore() {
+  document.getElementById('quizCard').style.display = 'none';
+  const pct = score / questions.length;
+  let emoji = pct === 1 ? '🏆' : pct >= 0.67 ? '🎉' : pct >= 0.33 ? '😊' : '📚';
+  document.getElementById('scoreEmoji').textContent = emoji;
+  document.getElementById('scoreNum').textContent = `${score} / ${questions.length}`;
+  document.getElementById('scoreLabel').textContent = pct === 1
+    ? 'Perfect score! You nailed it!'
+    : pct >= 0.67 ? 'Great job! You know your stuff.'
+    : pct >= 0.33 ? 'Good effort! Keep studying.'
+    : 'Keep practicing — you\'ll get there!';
+  document.getElementById('scoreScreen').style.display = 'block';
+}
+
+function retryQuiz() {
+  document.getElementById('scoreScreen').style.display = 'none';
+  document.getElementById('setupCard').style.display = 'block';
+}
+</script>
+</body>
+</html>

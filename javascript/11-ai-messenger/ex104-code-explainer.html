@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ex104 — Code Explainer</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    background: #0d1117;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 36px 20px;
+    color: #c9d1d9;
+  }
+  h1 { font-size: 1.7rem; color: #58a6ff; margin-bottom: 6px; }
+  .subtitle { color: #484f58; font-size: 0.88rem; margin-bottom: 32px; }
+  .input-card {
+    background: #161b22; border: 1px solid #30363d; border-radius: 16px;
+    padding: 24px; width: 100%; max-width: 700px; margin-bottom: 20px;
+  }
+  .controls-row { display: flex; gap: 12px; margin-bottom: 14px; align-items: center; }
+  .controls-row label { font-size: 0.82rem; color: #8b949e; }
+  select {
+    padding: 9px 14px; border-radius: 8px; border: 1px solid #30363d;
+    background: #0d1117; color: #c9d1d9; font-size: 0.88rem; outline: none; cursor: pointer;
+  }
+  select:focus { border-color: #58a6ff; }
+  textarea {
+    width: 100%; padding: 16px; border-radius: 10px;
+    border: 1px solid #30363d; background: #0d1117;
+    color: #e6edf3; font-size: 0.88rem; font-family: 'Courier New', monospace;
+    resize: vertical; min-height: 200px; outline: none; line-height: 1.6;
+    margin-bottom: 14px; tab-size: 2;
+  }
+  textarea:focus { border-color: #58a6ff; }
+  textarea::placeholder { color: #484f58; }
+  .btn-explain {
+    width: 100%; padding: 13px; border-radius: 10px; border: none;
+    background: #238636; color: white; font-size: 1rem; font-weight: 700;
+    cursor: pointer; transition: background 0.2s;
+  }
+  .btn-explain:hover { background: #2ea043; }
+  .btn-explain:disabled { opacity: 0.5; cursor: default; }
+  .loading { text-align: center; padding: 30px; display: none; color: #8b949e; }
+  .spinner {
+    width: 32px; height: 32px; border: 2px solid #30363d; border-top-color: #58a6ff;
+    border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 10px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .result-card {
+    background: #161b22; border: 1px solid #30363d; border-radius: 16px;
+    overflow: hidden; width: 100%; max-width: 700px; display: none;
+    animation: fadeUp 0.4s;
+  }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
+  .code-header {
+    background: #1c2128; padding: 10px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid #30363d;
+  }
+  .code-lang { font-size: 0.78rem; color: #8b949e; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+  .code-dots { display: flex; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot-r { background: #ff5f57; }
+  .dot-y { background: #febc2e; }
+  .dot-g { background: #28c840; }
+  .code-display {
+    background: #0d1117; padding: 20px;
+    font-family: 'Courier New', monospace; font-size: 0.85rem;
+    color: #e6edf3; line-height: 1.7; white-space: pre-wrap; word-break: break-word;
+    border-bottom: 1px solid #30363d; max-height: 220px; overflow-y: auto;
+  }
+  .explanation {
+    padding: 24px; line-height: 1.8; font-size: 0.92rem; color: #c9d1d9;
+  }
+  .explanation code {
+    background: #1c2128; padding: 2px 6px; border-radius: 4px;
+    font-family: 'Courier New', monospace; font-size: 0.85rem; color: #79c0ff;
+  }
+  .summary-box {
+    margin: 20px 24px 0; padding: 14px 16px;
+    background: #1c2128; border-left: 3px solid #58a6ff; border-radius: 0 8px 8px 0;
+    font-size: 0.88rem; color: #8b949e; font-style: italic;
+  }
+  .summary-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; color: #58a6ff; font-style: normal; margin-bottom: 4px; font-weight: 600; }
+  .error-msg {
+    background: rgba(248,81,73,0.1); border: 1px solid rgba(248,81,73,0.4);
+    border-radius: 10px; padding: 14px; color: #ffa198;
+    max-width: 700px; width: 100%; display: none;
+  }
+</style>
+</head>
+<body>
+<h1>🔍 Code Explainer</h1>
+<p class="subtitle">Paste code and get a beginner-friendly line-by-line explanation</p>
+
+<div class="input-card">
+  <div class="controls-row">
+    <label>Language:</label>
+    <select id="langSelect">
+      <option value="JavaScript">JavaScript</option>
+      <option value="Python">Python</option>
+      <option value="HTML/CSS">HTML/CSS</option>
+      <option value="SQL">SQL</option>
+    </select>
+  </div>
+  <textarea id="codeInput" placeholder="Paste your code here…
+
+Example JavaScript:
+const nums = [1, 2, 3, 4, 5];
+const doubled = nums.map(n => n * 2);
+console.log(doubled);"></textarea>
+  <button class="btn-explain" id="btnExplain" onclick="explainCode()">Explain Code 🔍</button>
+</div>
+
+<div class="loading" id="loading"><div class="spinner"></div><div>Analyzing code…</div></div>
+<div class="error-msg" id="errorMsg"></div>
+
+<div class="result-card" id="resultCard">
+  <div class="code-header">
+    <div class="code-dots">
+      <div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div>
+    </div>
+    <div class="code-lang" id="codeLangLabel"></div>
+  </div>
+  <pre class="code-display" id="codeDisplay"></pre>
+  <div class="summary-box">
+    <div class="summary-label">Summary</div>
+    <div id="summaryText"></div>
+  </div>
+  <div class="explanation" id="explanationText"></div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// 🔑 SETUP: Get your free API key at console.anthropic.com
+// Replace YOUR_API_KEY_HERE below with your key
+// ═══════════════════════════════════════════════════════
+const API_KEY = "YOUR_API_KEY_HERE";
+const MODEL = "claude-haiku-4-5";
+
+async function callClaude(messages, systemPrompt = "You are a helpful assistant.") {
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": API_KEY,
+      "anthropic-version": "2023-06-01",
+      "anthropic-dangerous-direct-browser-access": "true"
+    },
+    body: JSON.stringify({ model: MODEL, max_tokens: 1024, system: systemPrompt, messages })
+  });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  return data.content[0].text;
+}
+
+async function explainCode() {
+  const code = document.getElementById('codeInput').value.trim();
+  const lang = document.getElementById('langSelect').value;
+  if (!code) return;
+
+  document.getElementById('btnExplain').disabled = true;
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('resultCard').style.display = 'none';
+  document.getElementById('errorMsg').style.display = 'none';
+
+  const prompt = `Explain this ${lang} code to a complete beginner, line by line. Use simple words and avoid jargon. Format as plain text with each explanation on its own line. End your response with exactly: SUMMARY: [one sentence summary of what the code does overall].
+
+Code:
+${code}`;
+
+  try {
+    const response = await callClaude([{ role: 'user', content: prompt }]);
+
+    // Extract summary
+    const summaryMatch = response.match(/SUMMARY:\s*(.+)/i);
+    const summary = summaryMatch ? summaryMatch[1].trim() : '';
+    const mainExplanation = response.replace(/SUMMARY:.+/i, '').trim();
+
+    document.getElementById('codeLangLabel').textContent = lang;
+    document.getElementById('codeDisplay').textContent = code;
+    document.getElementById('summaryText').textContent = summary || 'See explanation below.';
+    document.getElementById('explanationText').innerHTML =
+      mainExplanation.replace(/\n/g, '<br>').replace(/`([^`]+)`/g, '<code>$1</code>');
+
+    document.getElementById('resultCard').style.display = 'block';
+  } catch (e) {
+    document.getElementById('errorMsg').textContent = '⚠️ Error: ' + e.message;
+    document.getElementById('errorMsg').style.display = 'block';
+  } finally {
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('btnExplain').disabled = false;
+  }
+}
+</script>
+</body>
+</html>

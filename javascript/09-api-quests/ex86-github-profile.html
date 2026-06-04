@@ -1,418 +1,178 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Exercise 86: The GitHub Profile Card</title>
-  <style>
-    /* ═══════════════════════════════════════════════════════
-       🎯 EXERCISE 86: The GitHub Profile Card
-       MODULE: API Quests | TOPIC: Multiple fetches + 404 handling
-       ═══════════════════════════════════════════════════════
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ex86 — GitHub Profile Card</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    background: #0d1117;
+    color: #c9d1d9;
+    padding: 30px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  h1 { font-size: 1.5rem; color: #58a6ff; margin-bottom: 24px; }
+  .search-row { display: flex; gap: 10px; width: 100%; max-width: 500px; margin-bottom: 30px; }
+  input {
+    flex: 1; padding: 12px 16px; border-radius: 8px;
+    border: 1px solid #30363d; background: #161b22; color: #c9d1d9; font-size: 1rem; outline: none;
+  }
+  input:focus { border-color: #58a6ff; }
+  input::placeholder { color: #484f58; }
+  button {
+    padding: 12px 20px; border-radius: 8px; border: none; cursor: pointer;
+    background: #238636; color: white; font-size: 0.95rem; font-weight: 600; transition: background 0.2s;
+  }
+  button:hover { background: #2ea043; }
+  .profile-card {
+    background: #161b22; border: 1px solid #30363d; border-radius: 12px;
+    padding: 28px; width: 100%; max-width: 500px; display: none; margin-bottom: 24px;
+  }
+  .profile-top { display: flex; gap: 20px; align-items: flex-start; margin-bottom: 20px; }
+  .avatar { width: 80px; height: 80px; border-radius: 50%; border: 2px solid #30363d; object-fit: cover; }
+  .profile-info { flex: 1; }
+  .profile-name { font-size: 1.3rem; font-weight: 700; color: #e6edf3; }
+  .profile-login { color: #8b949e; font-size: 0.9rem; margin-bottom: 8px; }
+  .profile-bio { color: #8b949e; font-size: 0.9rem; line-height: 1.5; }
+  .stats-row { display: flex; gap: 16px; padding-top: 16px; border-top: 1px solid #21262d; }
+  .stat { text-align: center; flex: 1; }
+  .stat-num { font-size: 1.2rem; font-weight: 700; color: #e6edf3; }
+  .stat-label { font-size: 0.75rem; color: #8b949e; }
+  .repos-section { width: 100%; max-width: 500px; }
+  .repos-title { font-size: 1rem; color: #8b949e; margin-bottom: 12px; font-weight: 600; }
+  .repos-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .repo-card {
+    background: #161b22; border: 1px solid #30363d; border-radius: 8px;
+    padding: 14px; display: flex; flex-direction: column; gap: 6px;
+    transition: border-color 0.2s;
+  }
+  .repo-card:hover { border-color: #58a6ff; }
+  .repo-name { color: #58a6ff; font-size: 0.9rem; font-weight: 600; word-break: break-all; }
+  .repo-footer { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
+  .repo-stars { font-size: 0.8rem; color: #8b949e; }
+  .lang-badge {
+    font-size: 0.7rem; padding: 2px 8px; border-radius: 20px; font-weight: 600;
+  }
+  .error-msg {
+    background: rgba(248,81,73,0.1); border: 1px solid rgba(248,81,73,0.4);
+    border-radius: 8px; padding: 12px 16px; color: #ffa198;
+    width: 100%; max-width: 500px; display: none; text-align: center;
+  }
+  .loading { color: #8b949e; text-align: center; padding: 20px; display: none; }
+  .spinner {
+    width: 28px; height: 28px; border: 2px solid #30363d; border-top-color: #58a6ff;
+    border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (max-width: 420px) { .repos-grid { grid-template-columns: 1fr; } }
 
-       📖 THE STORY:
-       A developer portfolio site wants to pull in anyone's GitHub
-       stats just by entering a username. You need two API calls —
-       one for the profile and one for their top repos — then render
-       a slick card. The GitHub API is free and unauthenticated for
-       60 requests/hour. A 404 means the username doesn't exist:
-       handle it gracefully so users know what went wrong.
-
-       🎯 YOUR MISSION:
-       1) Fetch https://api.github.com/users/{username}
-          Show: avatar, name, bio, followers, following, public repos
-       2) Fetch https://api.github.com/users/{username}/repos?sort=stars&per_page=6
-          Show each repo: name, star count, primary language
-       3) Run both fetches with Promise.all() for speed
-       4) Handle 404 — show "User not found" message
-       5) Handle network errors separately
-
-       💡 HINT: Promise.all([fetch1, fetch2]) runs both at the same
-          time and waits for both to complete before continuing.
-    */
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: 'Segoe UI', system-ui, sans-serif;
-      min-height: 100vh;
-      background: #0d1117;
-      color: #c9d1d9;
-      padding: 32px 16px;
-    }
-
-    .container { max-width: 700px; margin: 0 auto; }
-
-    h1 {
-      text-align: center;
-      font-size: 1.5rem;
-      color: #f0f6fc;
-      margin-bottom: 24px;
-    }
-
-    .search-row {
-      display: flex;
-      gap: 10px;
-      margin-bottom: 24px;
-    }
-
-    .search-row input {
-      flex: 1;
-      padding: 10px 16px;
-      background: #161b22;
-      border: 1px solid #30363d;
-      border-radius: 8px;
-      color: #c9d1d9;
-      font-size: 1rem;
-      outline: none;
-      transition: border-color 0.2s;
-    }
-    .search-row input:focus { border-color: #58a6ff; }
-    .search-row input::placeholder { color: #484f58; }
-
-    .btn {
-      padding: 10px 20px;
-      background: #238636;
-      border: 1px solid rgba(240,246,252,0.1);
-      border-radius: 8px;
-      color: #fff;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.2s;
-      white-space: nowrap;
-    }
-    .btn:hover { background: #2ea043; }
-
-    .error-box {
-      background: rgba(248,81,73,0.1);
-      border: 1px solid rgba(248,81,73,0.4);
-      border-radius: 8px;
-      padding: 14px 18px;
-      color: #f85149;
-      margin-bottom: 20px;
-      display: none;
-    }
-
-    .loading {
-      text-align: center;
-      padding: 40px;
-      color: #484f58;
-      display: none;
-    }
-
-    .loading::after {
-      content: '';
-      display: block;
-      width: 32px;
-      height: 32px;
-      border: 3px solid #30363d;
-      border-top-color: #58a6ff;
-      border-radius: 50%;
-      animation: spin 0.7s linear infinite;
-      margin: 12px auto 0;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    .profile-card {
-      background: #161b22;
-      border: 1px solid #30363d;
-      border-radius: 12px;
-      overflow: hidden;
-      display: none;
-    }
-
-    .profile-header {
-      display: flex;
-      align-items: flex-start;
-      gap: 20px;
-      padding: 24px;
-      border-bottom: 1px solid #21262d;
-    }
-
-    .avatar {
-      width: 80px;
-      height: 80px;
-      border-radius: 50%;
-      border: 2px solid #30363d;
-    }
-
-    .profile-info { flex: 1; }
-
-    .profile-name {
-      font-size: 1.4rem;
-      font-weight: 700;
-      color: #f0f6fc;
-      margin-bottom: 2px;
-    }
-
-    .profile-login {
-      color: #8b949e;
-      font-size: 0.9rem;
-      margin-bottom: 10px;
-    }
-
-    .profile-bio {
-      font-size: 0.9rem;
-      color: #8b949e;
-      margin-bottom: 12px;
-      line-height: 1.5;
-    }
-
-    .stats-row {
-      display: flex;
-      gap: 20px;
-      flex-wrap: wrap;
-    }
-
-    .stat {
-      font-size: 0.85rem;
-      color: #8b949e;
-    }
-
-    .stat strong {
-      color: #c9d1d9;
-      font-weight: 600;
-    }
-
-    .profile-meta {
-      padding: 12px 24px;
-      background: #0d1117;
-      border-bottom: 1px solid #21262d;
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .meta-badge {
-      padding: 4px 10px;
-      background: #1f6feb1a;
-      border: 1px solid #1f6feb33;
-      border-radius: 20px;
-      font-size: 0.78rem;
-      color: #58a6ff;
-    }
-
-    .repos-section { padding: 20px 24px; }
-
-    .repos-title {
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: #8b949e;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      margin-bottom: 14px;
-    }
-
-    .repos-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 10px;
-    }
-
-    .repo-card {
-      background: #0d1117;
-      border: 1px solid #21262d;
-      border-radius: 8px;
-      padding: 14px;
-      transition: border-color 0.2s;
-    }
-    .repo-card:hover { border-color: #58a6ff; }
-
-    .repo-name {
-      font-size: 0.9rem;
-      font-weight: 600;
-      color: #58a6ff;
-      margin-bottom: 6px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .repo-desc {
-      font-size: 0.78rem;
-      color: #8b949e;
-      line-height: 1.4;
-      margin-bottom: 10px;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-      min-height: 32px;
-    }
-
-    .repo-footer {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      font-size: 0.78rem;
-      color: #8b949e;
-    }
-
-    .lang-dot {
-      display: inline-block;
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      margin-right: 4px;
-    }
-
-    .stars { white-space: nowrap; }
-
-    /* Language colors (subset) */
-    .lang-JavaScript { background: #f1e05a; }
-    .lang-TypeScript { background: #3178c6; }
-    .lang-Python { background: #3572A5; }
-    .lang-HTML { background: #e34c26; }
-    .lang-CSS { background: #563d7c; }
-    .lang-Rust { background: #dea584; }
-    .lang-Go { background: #00ADD8; }
-    .lang-Java { background: #b07219; }
-    .lang-C { background: #555555; }
-    .lang-Other { background: #8b949e; }
-  </style>
+  /* Language color map */
+  .lang-js { background: rgba(241,224,90,0.2); color: #f1e05a; }
+  .lang-ts { background: rgba(43,116,137,0.2); color: #3178c6; }
+  .lang-py { background: rgba(53,114,165,0.2); color: #3572A5; }
+  .lang-html { background: rgba(227,76,38,0.2); color: #e34c26; }
+  .lang-css { background: rgba(86,61,124,0.2); color: #563d7c; }
+  .lang-default { background: rgba(139,148,158,0.2); color: #8b949e; }
+</style>
 </head>
 <body>
-  <div class="container">
-    <h1>🐙 GitHub Profile Card</h1>
+<h1>🐙 GitHub Profile Card</h1>
 
-    <div class="search-row">
-      <input type="text" id="usernameInput" placeholder="Enter GitHub username…"
-        onkeydown="if(event.key==='Enter') searchProfile()" />
-      <button class="btn" onclick="searchProfile()">View Profile</button>
-    </div>
+<div class="search-row">
+  <input type="text" id="usernameInput" placeholder="Enter GitHub username…" value="torvalds" />
+  <button onclick="searchProfile()">Search</button>
+</div>
 
-    <div class="error-box" id="errorBox"></div>
-    <div class="loading" id="loading">Loading profile…</div>
+<div class="loading" id="loading"><div class="spinner"></div>Loading profile…</div>
+<div class="error-msg" id="errorMsg">❌ User not found. Please check the username and try again.</div>
 
-    <div class="profile-card" id="profileCard">
-      <div class="profile-header">
-        <img class="avatar" id="avatar" src="" alt="avatar" />
-        <div class="profile-info">
-          <div class="profile-name" id="profileName"></div>
-          <div class="profile-login" id="profileLogin"></div>
-          <div class="profile-bio" id="profileBio"></div>
-          <div class="stats-row">
-            <span class="stat"><strong id="statFollowers"></strong> followers</span>
-            <span class="stat"><strong id="statFollowing"></strong> following</span>
-            <span class="stat"><strong id="statRepos"></strong> repos</span>
-          </div>
-        </div>
-      </div>
-      <div class="profile-meta" id="profileMeta"></div>
-      <div class="repos-section">
-        <div class="repos-title">⭐ Top Repositories</div>
-        <div class="repos-grid" id="reposGrid"></div>
-      </div>
+<div class="profile-card" id="profileCard">
+  <div class="profile-top">
+    <img class="avatar" id="avatar" src="" alt="avatar" />
+    <div class="profile-info">
+      <div class="profile-name" id="profileName"></div>
+      <div class="profile-login" id="profileLogin"></div>
+      <div class="profile-bio" id="profileBio"></div>
     </div>
   </div>
+  <div class="stats-row">
+    <div class="stat"><div class="stat-num" id="statFollowers"></div><div class="stat-label">Followers</div></div>
+    <div class="stat"><div class="stat-num" id="statFollowing"></div><div class="stat-label">Following</div></div>
+    <div class="stat"><div class="stat-num" id="statRepos"></div><div class="stat-label">Repos</div></div>
+  </div>
+</div>
 
-  <script>
-    // ────────────────────────────────────────────────────
-    // ✏️  YOUR CODE BELOW — try building searchProfile() yourself!
-    // ────────────────────────────────────────────────────
+<div class="repos-section" id="reposSection" style="display:none">
+  <div class="repos-title">⭐ Top Repositories</div>
+  <div class="repos-grid" id="reposGrid"></div>
+</div>
 
-    // ANSWER ─────────────────────────────────────────────
+<script>
+const LANG_CLASSES = {
+  JavaScript: 'lang-js', TypeScript: 'lang-ts', Python: 'lang-py',
+  HTML: 'lang-html', CSS: 'lang-css',
+};
 
-    function showError(msg) {
-      const box = document.getElementById('errorBox');
-      box.style.display = msg ? 'block' : 'none';
-      box.textContent = msg;
-    }
+function getLangClass(lang) {
+  return LANG_CLASSES[lang] || 'lang-default';
+}
 
-    function setLoading(on) {
-      document.getElementById('loading').style.display = on ? 'block' : 'none';
-      if (on) {
-        document.getElementById('profileCard').style.display = 'none';
-        showError('');
-      }
-    }
+async function searchProfile() {
+  const username = document.getElementById('usernameInput').value.trim();
+  if (!username) return;
 
-    function langColor(lang) {
-      const known = ['JavaScript','TypeScript','Python','HTML','CSS','Rust','Go','Java','C'];
-      return known.includes(lang) ? `lang-${lang}` : 'lang-Other';
-    }
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('profileCard').style.display = 'none';
+  document.getElementById('reposSection').style.display = 'none';
+  document.getElementById('errorMsg').style.display = 'none';
 
-    async function searchProfile() {
-      const username = document.getElementById('usernameInput').value.trim();
-      if (!username) { showError('Please enter a GitHub username.'); return; }
+  try {
+    const [userRes, reposRes] = await Promise.all([
+      fetch(`https://api.github.com/users/${username}`),
+      fetch(`https://api.github.com/users/${username}/repos?sort=stars&per_page=6`)
+    ]);
 
-      setLoading(true);
+    if (userRes.status === 404) throw new Error('not found');
+    const user = await userRes.json();
+    const repos = await reposRes.json();
 
-      try {
-        // Run both fetches simultaneously — Promise.all waits for BOTH
-        const [userRes, reposRes] = await Promise.all([
-          fetch(`https://api.github.com/users/${username}`),
-          fetch(`https://api.github.com/users/${username}/repos?sort=stars&per_page=6`)
-        ]);
+    // Render profile
+    document.getElementById('avatar').src = user.avatar_url;
+    document.getElementById('profileName').textContent = user.name || user.login;
+    document.getElementById('profileLogin').textContent = '@' + user.login;
+    document.getElementById('profileBio').textContent = user.bio || '';
+    document.getElementById('statFollowers').textContent = user.followers.toLocaleString();
+    document.getElementById('statFollowing').textContent = user.following.toLocaleString();
+    document.getElementById('statRepos').textContent = user.public_repos.toLocaleString();
+    document.getElementById('profileCard').style.display = 'block';
 
-        // Handle 404 — user not found
-        if (userRes.status === 404) {
-          throw new Error(`User "${username}" not found on GitHub.`);
-        }
-        if (!userRes.ok) throw new Error(`GitHub API error: ${userRes.status}`);
-
-        const [user, repos] = await Promise.all([userRes.json(), reposRes.json()]);
-
-        renderProfile(user, repos);
-      } catch (err) {
-        showError('❌ ' + err.message);
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    function renderProfile(user, repos) {
-      document.getElementById('avatar').src = user.avatar_url;
-      document.getElementById('profileName').textContent = user.name || user.login;
-      document.getElementById('profileLogin').textContent = '@' + user.login;
-      document.getElementById('profileBio').textContent = user.bio || 'No bio provided.';
-      document.getElementById('statFollowers').textContent = user.followers.toLocaleString();
-      document.getElementById('statFollowing').textContent = user.following.toLocaleString();
-      document.getElementById('statRepos').textContent = user.public_repos.toLocaleString();
-
-      // Meta badges
-      const meta = [];
-      if (user.location) meta.push('📍 ' + user.location);
-      if (user.blog) meta.push('🔗 ' + user.blog.replace(/^https?:\/\//, ''));
-      if (user.company) meta.push('🏢 ' + user.company);
-      if (user.twitter_username) meta.push('🐦 @' + user.twitter_username);
-      document.getElementById('profileMeta').innerHTML =
-        meta.map(m => `<span class="meta-badge">${m}</span>`).join('');
-
-      // Repos
-      document.getElementById('reposGrid').innerHTML = repos.map(repo => `
-        <div class="repo-card">
-          <div class="repo-name">${repo.name}</div>
-          <div class="repo-desc">${repo.description || 'No description.'}</div>
-          <div class="repo-footer">
-            ${repo.language
-              ? `<span><span class="lang-dot ${langColor(repo.language)}"></span>${repo.language}</span>`
-              : ''}
-            <span class="stars">⭐ ${repo.stargazers_count.toLocaleString()}</span>
-          </div>
+    // Render repos
+    document.getElementById('reposGrid').innerHTML = repos.map(repo => `
+      <div class="repo-card">
+        <div class="repo-name">${repo.name}</div>
+        <div class="repo-footer">
+          <span class="repo-stars">⭐ ${repo.stargazers_count.toLocaleString()}</span>
+          ${repo.language ? `<span class="lang-badge ${getLangClass(repo.language)}">${repo.language}</span>` : ''}
         </div>
-      `).join('') || '<p style="color:#484f58;font-size:.85rem">No public repos found.</p>';
+      </div>
+    `).join('');
+    document.getElementById('reposSection').style.display = 'block';
 
-      document.getElementById('profileCard').style.display = 'block';
-    }
+  } catch (e) {
+    document.getElementById('errorMsg').style.display = 'block';
+  } finally {
+    document.getElementById('loading').style.display = 'none';
+  }
+}
 
-    // Demo on load
-    document.getElementById('usernameInput').value = 'torvalds';
-  </script>
-
-  <!--
-  ═══════════════════════════════════════════════════════
-  📝 WHAT YOU LEARNED:
-  ✅ Promise.all() — fire multiple fetch calls simultaneously, collect results together
-  ✅ HTTP 404 handling — checking response.status before calling .json()
-  ✅ Dynamic styling — mapping data values (language names) to CSS class names
-  ✅ Unauthenticated API limits — GitHub allows 60 req/hr without a token
-  ✅ Graceful empty states — showing placeholder text when optional fields are missing
-
-  🔗 BUILDS ON: Exercise 85 — Crypto Ticker (async fetch patterns)
-  🚀 NEXT: Exercise 87 — The Quote Machine (localStorage + animations)
-  ═══════════════════════════════════════════════════════
-  -->
+document.getElementById('usernameInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') searchProfile();
+});
+</script>
 </body>
 </html>

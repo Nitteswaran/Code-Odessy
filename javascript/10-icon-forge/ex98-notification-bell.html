@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ex98 — Notification Bell</title>
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    background: #f1f5f9;
+    padding: 40px 20px;
+  }
+
+  /* Top bar */
+  .topbar {
+    background: white;
+    border-radius: 16px;
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    max-width: 600px;
+    margin: 0 auto 24px;
+  }
+  .topbar-title { font-size: 1.1rem; font-weight: 700; color: #1e293b; }
+  .topbar-sub   { font-size: 0.8rem; color: #94a3b8; margin-top: 2px; }
+
+  /* Bell button */
+  .bell-wrapper {
+    position: relative;
+    display: inline-flex;
+  }
+  .bell-btn {
+    width: 46px; height: 46px; border-radius: 12px;
+    background: #f8fafc; border: 1px solid #e2e8f0;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s;
+  }
+  .bell-btn:hover { background: #f1f5f9; }
+  .bell-btn svg { width: 22px; height: 22px; stroke: #475569; }
+  .bell-btn.shake { animation: bellShake 0.6s ease; }
+  @keyframes bellShake {
+    0%,100% { transform: rotate(0deg); }
+    15%  { transform: rotate(15deg); }
+    30%  { transform: rotate(-12deg); }
+    45%  { transform: rotate(10deg); }
+    60%  { transform: rotate(-8deg); }
+    75%  { transform: rotate(5deg); }
+    90%  { transform: rotate(-3deg); }
+  }
+
+  /* Badge */
+  .bell-badge {
+    position: absolute; top: -6px; right: -6px;
+    background: #ef4444; color: white;
+    font-size: 0.65rem; font-weight: 800;
+    min-width: 18px; height: 18px; border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    padding: 0 4px; border: 2px solid white;
+  }
+  .bell-badge.hidden { display: none; }
+
+  /* Dropdown */
+  .dropdown {
+    position: absolute; top: calc(100% + 8px); right: 0;
+    width: 320px; background: white;
+    border: 1px solid #e2e8f0; border-radius: 16px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.12);
+    z-index: 100; display: none;
+    animation: fadeDown 0.2s ease;
+    overflow: hidden;
+  }
+  .dropdown.open { display: block; }
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .dropdown-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px; border-bottom: 1px solid #f1f5f9;
+  }
+  .dropdown-title { font-size: 0.9rem; font-weight: 700; color: #1e293b; }
+  .btn-mark-all {
+    font-size: 0.75rem; color: #6366f1; background: none; border: none;
+    cursor: pointer; font-weight: 600; transition: opacity 0.2s;
+  }
+  .btn-mark-all:hover { opacity: 0.7; }
+
+  .notif-list { max-height: 320px; overflow-y: auto; }
+  .notif-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 14px 18px; cursor: pointer; border-bottom: 1px solid #f8fafc;
+    transition: background 0.15s;
+  }
+  .notif-item:hover { background: #f8fafc; }
+  .notif-item.read { opacity: 0.5; }
+  .notif-item:last-child { border: none; }
+
+  .notif-icon-wrap {
+    width: 38px; height: 38px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; font-size: 1rem;
+  }
+  .notif-icon-wrap svg { width: 18px; height: 18px; }
+  .icon-info     { background: #dbeafe; color: #2563eb; }
+  .icon-success  { background: #dcfce7; color: #16a34a; }
+  .icon-warning  { background: #fef9c3; color: #d97706; }
+  .icon-user     { background: #f3e8ff; color: #9333ea; }
+
+  .notif-body { flex: 1; }
+  .notif-text { font-size: 0.85rem; color: #374151; line-height: 1.4; }
+  .notif-time { font-size: 0.72rem; color: #94a3b8; margin-top: 3px; }
+  .unread-dot { width: 8px; height: 8px; background: #6366f1; border-radius: 50%; flex-shrink: 0; margin-top: 6px; }
+  .notif-item.read .unread-dot { display: none; }
+  .empty-notifs { text-align: center; padding: 32px; color: #94a3b8; font-size: 0.9rem; }
+
+  /* Demo panel */
+  .demo-card {
+    background: white; border-radius: 16px; padding: 24px;
+    max-width: 600px; margin: 0 auto;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  }
+  .demo-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; margin-bottom: 12px; }
+  .demo-text  { font-size: 0.9rem; color: #64748b; line-height: 1.6; }
+  code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 0.85rem; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <div class="topbar-title">My Dashboard</div>
+    <div class="topbar-sub">Notification bell — click to open</div>
+  </div>
+  <div class="bell-wrapper" id="bellWrapper">
+    <button class="bell-btn" id="bellBtn" onclick="toggleDropdown()">
+      <i data-lucide="bell"></i>
+    </button>
+    <div class="bell-badge" id="bellBadge">0</div>
+    <div class="dropdown" id="dropdown">
+      <div class="dropdown-header">
+        <span class="dropdown-title">Notifications</span>
+        <button class="btn-mark-all" onclick="markAllRead(event)">Mark all read</button>
+      </div>
+      <div class="notif-list" id="notifList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="demo-card">
+  <div class="demo-title">How it works</div>
+  <div class="demo-text">
+    Click the 🔔 bell to open the dropdown. New notifications arrive every <code>8 seconds</code> — the bell shakes when one arrives. Click any notification to mark it as read (fades out, badge decrements). Use <strong>Mark all read</strong> to clear all at once.
+  </div>
+</div>
+
+<script>
+lucide.createIcons();
+
+let notifications = [
+  { id: 1, icon: 'info',    iconEl: 'info',    text: 'Welcome to the dashboard! Here\'s what\'s new.', time: '5 min ago',  read: false },
+  { id: 2, icon: 'success', iconEl: 'check',   text: 'Your weekly report is ready for review.',         time: '12 min ago', read: false },
+  { id: 3, icon: 'user',    iconEl: 'user',    text: 'Alex commented on your project.',                  time: '28 min ago', read: false },
+];
+let nextId = 4;
+let dropdownOpen = false;
+
+const NEW_NOTIFS = [
+  { icon: 'warning', iconEl: 'alert-triangle', text: 'High memory usage detected on server-02.' },
+  { icon: 'success', iconEl: 'check',           text: 'Deployment to production completed.' },
+  { icon: 'info',    iconEl: 'info',            text: 'New feature: Dark mode is now available!' },
+  { icon: 'user',    iconEl: 'user',            text: 'Sam liked your post "Building APIs".' },
+  { icon: 'warning', iconEl: 'alert-triangle', text: 'SSL certificate expires in 7 days.' },
+];
+let newNotifIdx = 0;
+
+function unreadCount() {
+  return notifications.filter(n => !n.read).length;
+}
+
+function updateBadge() {
+  const count = unreadCount();
+  const badge = document.getElementById('bellBadge');
+  badge.textContent = count;
+  badge.className = 'bell-badge' + (count === 0 ? ' hidden' : '');
+}
+
+function renderList() {
+  const list = document.getElementById('notifList');
+  if (notifications.length === 0) {
+    list.innerHTML = '<div class="empty-notifs">🎉 All caught up!</div>';
+    return;
+  }
+  list.innerHTML = notifications.map(n => `
+    <div class="notif-item ${n.read ? 'read' : ''}" onclick="markRead(${n.id})">
+      <div class="notif-icon-wrap icon-${n.icon}"><i data-lucide="${n.iconEl}"></i></div>
+      <div class="notif-body">
+        <div class="notif-text">${n.text}</div>
+        <div class="notif-time">${n.time}</div>
+      </div>
+      <div class="unread-dot"></div>
+    </div>
+  `).join('');
+  lucide.createIcons();
+}
+
+function markRead(id) {
+  const n = notifications.find(n => n.id === id);
+  if (n && !n.read) {
+    n.read = true;
+    updateBadge();
+    renderList();
+  }
+}
+
+function markAllRead(e) {
+  e.stopPropagation();
+  notifications.forEach(n => n.read = true);
+  updateBadge();
+  renderList();
+}
+
+function toggleDropdown() {
+  dropdownOpen = !dropdownOpen;
+  document.getElementById('dropdown').classList.toggle('open', dropdownOpen);
+  if (dropdownOpen) renderList();
+}
+
+// Close dropdown on outside click
+document.addEventListener('click', e => {
+  if (!document.getElementById('bellWrapper').contains(e.target)) {
+    dropdownOpen = false;
+    document.getElementById('dropdown').classList.remove('open');
+  }
+});
+
+// Add new notification every 8s
+setInterval(() => {
+  const template = NEW_NOTIFS[newNotifIdx % NEW_NOTIFS.length];
+  newNotifIdx++;
+  notifications.unshift({
+    id: nextId++,
+    icon: template.icon,
+    iconEl: template.iconEl,
+    text: template.text,
+    time: 'just now',
+    read: false
+  });
+
+  updateBadge();
+  if (dropdownOpen) renderList();
+
+  // Shake bell
+  const btn = document.getElementById('bellBtn');
+  btn.classList.remove('shake');
+  void btn.offsetWidth; // reflow
+  btn.classList.add('shake');
+  setTimeout(() => btn.classList.remove('shake'), 600);
+}, 8000);
+
+updateBadge();
+</script>
+</body>
+</html>

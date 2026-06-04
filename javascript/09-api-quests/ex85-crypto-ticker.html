@@ -1,451 +1,189 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Exercise 85: The Crypto Ticker</title>
-  <style>
-    /* ═══════════════════════════════════════════════════════
-       🎯 EXERCISE 85: The Crypto Ticker
-       MODULE: API Quests | TOPIC: Polling + Countdown + Alerts
-       ═══════════════════════════════════════════════════════
-
-       📖 THE STORY:
-       A trading dashboard needs live crypto prices. CoinGecko's
-       free API (no key required!) returns prices and 24-hour
-       change percentages. You'll poll it every 30 seconds,
-       show a live countdown, colour gains green and losses red,
-       and let users set a threshold so they're alerted when
-       a coin crosses their target price.
-
-       🎯 YOUR MISSION:
-       1) Call CoinGecko's simple/price endpoint on page load
-       2) Show each coin's USD price + 24 h change % (green/red)
-       3) Add a 30-second countdown that triggers a re-fetch
-       4) For each coin let the user type a threshold price
-          and fire an alert when the live price crosses it
-       5) Display last-updated timestamp after every refresh
-
-       💡 HINT: setInterval(fn, 1000) ticks every second — use a
-          counter variable that resets to 30 on each fetch.
-    */
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: 'Segoe UI', system-ui, sans-serif;
-      min-height: 100vh;
-      background: #0a0a0f;
-      color: #e0e0e0;
-      padding: 24px 16px;
-    }
-
-    .page-header {
-      text-align: center;
-      margin-bottom: 32px;
-    }
-
-    h1 {
-      font-size: 1.8rem;
-      background: linear-gradient(90deg, #f7931a, #627eea, #9945ff, #00fe9e);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-      margin-bottom: 8px;
-    }
-
-    .subtitle {
-      font-size: 0.9rem;
-      color: #555;
-    }
-
-    .refresh-bar {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 16px;
-      margin-bottom: 28px;
-      font-size: 0.9rem;
-      color: #666;
-    }
-
-    .countdown-ring {
-      position: relative;
-      width: 48px;
-      height: 48px;
-    }
-
-    .countdown-ring svg { transform: rotate(-90deg); }
-
-    .countdown-ring circle {
-      fill: none;
-      stroke-width: 3;
-      stroke-linecap: round;
-    }
-
-    .ring-bg { stroke: #222; }
-    .ring-progress { stroke: #f7931a; transition: stroke-dashoffset 0.9s linear; }
-
-    .countdown-number {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: #f7931a;
-    }
-
-    .refresh-btn {
-      padding: 6px 14px;
-      background: rgba(247,147,26,0.15);
-      border: 1px solid rgba(247,147,26,0.4);
-      border-radius: 8px;
-      color: #f7931a;
-      cursor: pointer;
-      font-size: 0.85rem;
-      transition: background 0.2s;
-    }
-    .refresh-btn:hover { background: rgba(247,147,26,0.25); }
-
-    .coins-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 16px;
-      max-width: 900px;
-      margin: 0 auto;
-    }
-
-    .coin-card {
-      background: #111118;
-      border: 1px solid #1e1e2e;
-      border-radius: 16px;
-      padding: 20px;
-      transition: border-color 0.3s, box-shadow 0.3s;
-    }
-
-    .coin-card.alert-active {
-      border-color: #f59e0b;
-      box-shadow: 0 0 16px rgba(245,158,11,0.2);
-    }
-
-    .coin-header {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-
-    .coin-logo {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      object-fit: cover;
-      background: #1e1e2e;
-    }
-
-    .coin-name {
-      font-weight: 700;
-      font-size: 1.05rem;
-    }
-
-    .coin-symbol {
-      color: #555;
-      font-size: 0.8rem;
-      text-transform: uppercase;
-    }
-
-    .coin-price {
-      font-size: 1.8rem;
-      font-weight: 300;
-      margin-bottom: 6px;
-      letter-spacing: -0.02em;
-    }
-
-    .coin-change {
-      font-size: 0.95rem;
-      font-weight: 600;
-      margin-bottom: 16px;
-    }
-
-    .positive { color: #00c896; }
-    .negative { color: #e94560; }
-
-    .alert-section {
-      border-top: 1px solid #1e1e2e;
-      padding-top: 14px;
-    }
-
-    .alert-label {
-      font-size: 0.75rem;
-      color: #555;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      margin-bottom: 6px;
-    }
-
-    .alert-input-row {
-      display: flex;
-      gap: 8px;
-    }
-
-    .alert-input {
-      flex: 1;
-      padding: 7px 10px;
-      background: #1a1a28;
-      border: 1px solid #2a2a3e;
-      border-radius: 8px;
-      color: #e0e0e0;
-      font-size: 0.9rem;
-      outline: none;
-    }
-
-    .alert-input:focus { border-color: #444; }
-
-    .alert-set-btn {
-      padding: 7px 12px;
-      background: rgba(255,255,255,0.06);
-      border: 1px solid #333;
-      border-radius: 8px;
-      color: #aaa;
-      cursor: pointer;
-      font-size: 0.8rem;
-      white-space: nowrap;
-    }
-    .alert-set-btn:hover { background: rgba(255,255,255,0.1); }
-    .alert-set-btn.active { background: rgba(245,158,11,0.15); border-color: #f59e0b; color: #f59e0b; }
-
-    .alert-status {
-      font-size: 0.75rem;
-      color: #555;
-      margin-top: 6px;
-      min-height: 16px;
-    }
-
-    .last-updated {
-      text-align: center;
-      color: #333;
-      font-size: 0.8rem;
-      margin-top: 24px;
-    }
-
-    .toast {
-      position: fixed;
-      top: 20px;
-      right: 20px;
-      background: #f59e0b;
-      color: #000;
-      padding: 12px 20px;
-      border-radius: 10px;
-      font-weight: 700;
-      font-size: 0.9rem;
-      z-index: 999;
-      transform: translateX(120%);
-      transition: transform 0.3s;
-      max-width: 300px;
-    }
-    .toast.show { transform: translateX(0); }
-
-    .loading-shimmer {
-      background: linear-gradient(90deg, #1a1a28 25%, #2a2a3e 50%, #1a1a28 75%);
-      background-size: 200% 100%;
-      animation: shimmer 1.5s infinite;
-      border-radius: 6px;
-      height: 28px;
-      margin-bottom: 8px;
-    }
-    @keyframes shimmer { to { background-position: -200% 0; } }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ex85 — Crypto Ticker</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', monospace, sans-serif;
+    min-height: 100vh;
+    background: #0a0a0a;
+    color: #e0e0e0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 30px 20px;
+  }
+  h1 { font-size: 1.8rem; color: #f0b429; margin-bottom: 6px; letter-spacing: 2px; text-transform: uppercase; }
+  .subtitle { color: #555; font-size: 0.85rem; margin-bottom: 30px; }
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    width: 100%;
+    max-width: 640px;
+    margin-bottom: 30px;
+  }
+  .coin-card {
+    background: #111;
+    border: 1px solid #222;
+    border-radius: 16px;
+    padding: 24px;
+    transition: border-color 0.3s;
+  }
+  .coin-card:hover { border-color: #333; }
+  .coin-header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .coin-icon { font-size: 1.8rem; }
+  .coin-name { font-size: 1rem; font-weight: 700; color: #ccc; }
+  .coin-symbol { font-size: 0.75rem; color: #555; text-transform: uppercase; }
+  .coin-price {
+    font-size: 1.6rem; font-weight: 800;
+    color: #f0b429; font-family: 'Courier New', monospace;
+    margin-bottom: 8px;
+  }
+  .coin-change {
+    font-size: 1rem; font-weight: 600; display: flex; align-items: center; gap: 6px;
+  }
+  .positive { color: #2ecc71; }
+  .negative { color: #e74c3c; }
+  .meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #444;
+    font-size: 0.8rem;
+    max-width: 640px;
+    width: 100%;
+    padding: 0 4px;
+  }
+  .refresh-bar {
+    height: 3px;
+    background: #1a1a1a;
+    border-radius: 2px;
+    overflow: hidden;
+    width: 160px;
+  }
+  .refresh-progress {
+    height: 100%;
+    background: #f0b429;
+    border-radius: 2px;
+    transition: width 1s linear;
+  }
+  .last-updated { color: #444; }
+  .loading-overlay {
+    font-size: 0.9rem; color: #555; margin-top: 20px;
+  }
+  @media (max-width: 500px) {
+    .cards-grid { grid-template-columns: 1fr; }
+  }
+</style>
 </head>
 <body>
-  <div class="page-header">
-    <h1>₿ Crypto Ticker</h1>
-    <p class="subtitle">Live prices via CoinGecko (no API key needed)</p>
+<h1>₿ Crypto Ticker</h1>
+<p class="subtitle">Live prices — No API key required</p>
+
+<div class="cards-grid" id="cardsGrid">
+  <div class="loading-overlay">Loading prices…</div>
+</div>
+
+<div class="meta-row">
+  <div class="last-updated" id="lastUpdated">—</div>
+  <div style="display:flex;align-items:center;gap:8px;">
+    <span style="color:#555;font-size:0.75rem;">Refreshing in <span id="countdown">30</span>s</span>
+    <div class="refresh-bar"><div class="refresh-progress" id="progressBar" style="width:100%"></div></div>
   </div>
+</div>
 
-  <div class="refresh-bar">
-    <div class="countdown-ring">
-      <svg width="48" height="48" viewBox="0 0 48 48">
-        <circle class="ring-bg" cx="24" cy="24" r="20"/>
-        <circle class="ring-progress" id="ringProgress" cx="24" cy="24" r="20"
-          stroke-dasharray="125.66"
-          stroke-dashoffset="0"/>
-      </svg>
-      <div class="countdown-number" id="countdownNum">30</div>
-    </div>
-    <span id="countdownText">Refreshing in <strong id="cdSec">30</strong>s</span>
-    <button class="refresh-btn" onclick="fetchPrices()">↻ Refresh Now</button>
-  </div>
+<script>
+const COINS = [
+  { id: 'bitcoin',  name: 'Bitcoin',  symbol: 'BTC', icon: '₿' },
+  { id: 'ethereum', name: 'Ethereum', symbol: 'ETH', icon: 'Ξ' },
+  { id: 'dogecoin', name: 'Dogecoin', symbol: 'DOGE', icon: '🐕' },
+  { id: 'solana',   name: 'Solana',   symbol: 'SOL', icon: '◎' },
+];
 
-  <div class="coins-grid" id="coinsGrid"></div>
-  <div class="last-updated" id="lastUpdated"></div>
-  <div class="toast" id="toast"></div>
+let countdown = 30;
+let countdownInterval = null;
 
-  <script>
-    // ────────────────────────────────────────────────────
-    // ✏️  YOUR CODE BELOW — try building the ticker yourself!
-    // ────────────────────────────────────────────────────
+function formatPrice(n) {
+  if (n >= 1) return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return '$' + n.toFixed(6);
+}
 
-    // ANSWER ─────────────────────────────────────────────
+async function fetchPrices() {
+  const ids = COINS.map(c => c.id).join(',');
+  const url = `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd&include_24hr_change=true`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('API error');
+  return res.json();
+}
 
-    const COINS = [
-      { id: 'bitcoin',  name: 'Bitcoin',  symbol: 'BTC', logo: 'https://assets.coingecko.com/coins/images/1/small/bitcoin.png' },
-      { id: 'ethereum', name: 'Ethereum', symbol: 'ETH', logo: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png' },
-      { id: 'dogecoin', name: 'Dogecoin', symbol: 'DOGE', logo: 'https://assets.coingecko.com/coins/images/5/small/dogecoin.png' },
-      { id: 'solana',   name: 'Solana',   symbol: 'SOL', logo: 'https://assets.coingecko.com/coins/images/4128/small/solana.png' },
-    ];
-
-    const API_URL = 'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,dogecoin,solana&vs_currencies=usd&include_24hr_change=true';
-
-    let prices = {};
-    let alerts = {};   // { coinId: threshold }
-    let countdown = 30;
-    const CIRCUMFERENCE = 2 * Math.PI * 20; // r=20
-
-    // Build skeleton cards
-    function buildCards() {
-      const grid = document.getElementById('coinsGrid');
-      grid.innerHTML = COINS.map(coin => `
-        <div class="coin-card" id="card-${coin.id}">
-          <div class="coin-header">
-            <img class="coin-logo" src="${coin.logo}" alt="${coin.name}" />
-            <div>
-              <div class="coin-name">${coin.name}</div>
-              <div class="coin-symbol">${coin.symbol}</div>
-            </div>
-          </div>
-          <div class="coin-price" id="price-${coin.id}">
-            <div class="loading-shimmer"></div>
-          </div>
-          <div class="coin-change" id="change-${coin.id}">—</div>
-          <div class="alert-section">
-            <div class="alert-label">🔔 Price Alert (USD)</div>
-            <div class="alert-input-row">
-              <input class="alert-input" id="alertInput-${coin.id}" type="number"
-                placeholder="e.g. 50000" step="any" />
-              <button class="alert-set-btn" id="alertBtn-${coin.id}"
-                onclick="setAlert('${coin.id}')">Set Alert</button>
-            </div>
-            <div class="alert-status" id="alertStatus-${coin.id}"></div>
+function renderCards(data) {
+  const grid = document.getElementById('cardsGrid');
+  grid.innerHTML = COINS.map(coin => {
+    const info = data[coin.id];
+    if (!info) return '';
+    const price = info.usd;
+    const change = info.usd_24h_change;
+    const isPos = change >= 0;
+    const arrow = isPos ? '📈' : '📉';
+    const cls = isPos ? 'positive' : 'negative';
+    const sign = isPos ? '+' : '';
+    return `
+      <div class="coin-card">
+        <div class="coin-header">
+          <div class="coin-icon">${coin.icon}</div>
+          <div>
+            <div class="coin-name">${coin.name}</div>
+            <div class="coin-symbol">${coin.symbol}</div>
           </div>
         </div>
-      `).join('');
+        <div class="coin-price">${formatPrice(price)}</div>
+        <div class="coin-change ${cls}">${arrow} ${sign}${change.toFixed(2)}% (24h)</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function setLastUpdated() {
+  const now = new Date();
+  document.getElementById('lastUpdated').textContent =
+    `Last updated: ${now.toLocaleTimeString()}`;
+}
+
+function startCountdown() {
+  countdown = 30;
+  clearInterval(countdownInterval);
+  document.getElementById('progressBar').style.width = '100%';
+
+  countdownInterval = setInterval(() => {
+    countdown--;
+    document.getElementById('countdown').textContent = countdown;
+    document.getElementById('progressBar').style.width = `${(countdown / 30) * 100}%`;
+    if (countdown <= 0) {
+      clearInterval(countdownInterval);
+      load();
     }
+  }, 1000);
+}
 
-    async function fetchPrices() {
-      try {
-        const res = await fetch(API_URL);
-        if (!res.ok) throw new Error('API error');
-        const data = await res.json();
-        prices = data;
-        updateCards();
-        checkAlerts();
-        document.getElementById('lastUpdated').textContent =
-          `Last updated: ${new Date().toLocaleTimeString()}`;
-      } catch (err) {
-        document.getElementById('lastUpdated').textContent =
-          '⚠️ Could not fetch prices. CORS or rate-limit — try again shortly.';
-      }
-      resetCountdown();
-    }
+async function load() {
+  try {
+    const data = await fetchPrices();
+    renderCards(data);
+    setLastUpdated();
+    startCountdown();
+  } catch (e) {
+    document.getElementById('cardsGrid').innerHTML =
+      `<div class="loading-overlay" style="color:#e74c3c">⚠️ Failed to load prices. CoinGecko may be rate-limiting. Try again in a moment.</div>`;
+    setTimeout(load, 15000);
+  }
+}
 
-    function updateCards() {
-      COINS.forEach(coin => {
-        const d = prices[coin.id];
-        if (!d) return;
-        const price = d.usd;
-        const change = d.usd_24h_change;
-        const isPos = change >= 0;
-
-        document.getElementById(`price-${coin.id}`).textContent =
-          '$' + price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: price < 1 ? 6 : 2 });
-
-        const changeEl = document.getElementById(`change-${coin.id}`);
-        changeEl.textContent = `${isPos ? '▲' : '▼'} ${Math.abs(change).toFixed(2)}% (24h)`;
-        changeEl.className = 'coin-change ' + (isPos ? 'positive' : 'negative');
-      });
-    }
-
-    function setAlert(coinId) {
-      const input = document.getElementById(`alertInput-${coinId}`);
-      const val = parseFloat(input.value);
-      const btn = document.getElementById(`alertBtn-${coinId}`);
-      const status = document.getElementById(`alertStatus-${coinId}`);
-
-      if (!val || val <= 0) {
-        // Clear alert
-        delete alerts[coinId];
-        btn.textContent = 'Set Alert';
-        btn.className = 'alert-set-btn';
-        status.textContent = '';
-        input.value = '';
-        document.getElementById(`card-${coinId}`).classList.remove('alert-active');
-        return;
-      }
-
-      alerts[coinId] = val;
-      btn.textContent = 'Clear Alert';
-      btn.className = 'alert-set-btn active';
-      status.textContent = `Alert set at $${val.toLocaleString()}`;
-    }
-
-    function checkAlerts() {
-      COINS.forEach(coin => {
-        const threshold = alerts[coin.id];
-        if (!threshold || !prices[coin.id]) return;
-        const currentPrice = prices[coin.id].usd;
-        if (Math.abs(currentPrice - threshold) / threshold < 0.05) {
-          // Within 5% of threshold
-          showToast(`🔔 ${coin.name} is near your alert! $${currentPrice.toLocaleString()}`);
-          document.getElementById(`card-${coin.id}`).classList.add('alert-active');
-        } else {
-          document.getElementById(`card-${coin.id}`).classList.remove('alert-active');
-        }
-      });
-    }
-
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      toast.textContent = msg;
-      toast.classList.add('show');
-      setTimeout(() => toast.classList.remove('show'), 4000);
-    }
-
-    function resetCountdown() {
-      countdown = 30;
-    }
-
-    function tickCountdown() {
-      countdown--;
-      if (countdown <= 0) {
-        fetchPrices();
-        countdown = 30;
-      }
-      document.getElementById('cdSec').textContent = countdown;
-      document.getElementById('countdownNum').textContent = countdown;
-      // Update ring
-      const progress = (countdown / 30) * CIRCUMFERENCE;
-      document.getElementById('ringProgress').style.strokeDashoffset = CIRCUMFERENCE - progress;
-    }
-
-    // Initialise
-    buildCards();
-    fetchPrices();
-    setInterval(tickCountdown, 1000);
-  </script>
-
-  <!--
-  ═══════════════════════════════════════════════════════
-  📝 WHAT YOU LEARNED:
-  ✅ Polling with setInterval — re-fetch on a fixed interval without page reload
-  ✅ Visual countdown — updating SVG stroke-dashoffset to animate a ring
-  ✅ Conditional styling — dynamically applying classes based on data values
-  ✅ User-set thresholds — combining input values with live API data for alerts
-  ✅ Free APIs — CoinGecko's /simple/price endpoint needs no authentication
-
-  🔗 BUILDS ON: Exercise 84 — Weather Widget (fetch + display patterns)
-  🚀 NEXT: Exercise 86 — The GitHub Profile Card (multi-fetch + repos)
-  ═══════════════════════════════════════════════════════
-  -->
+load();
+</script>
 </body>
 </html>

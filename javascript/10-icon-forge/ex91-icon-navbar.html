@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ex91 — Icon Nav Bar</title>
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f1f5f9; min-height: 100vh; }
+
+  /* NAV */
+  nav {
+    background: white;
+    box-shadow: 0 1px 12px rgba(0,0,0,0.08);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .nav-inner {
+    max-width: 960px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    height: 64px;
+    justify-content: space-between;
+  }
+  .nav-logo {
+    font-size: 1.2rem; font-weight: 800; color: #6366f1;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .nav-items {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+  .nav-item {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 8px 16px; border-radius: 10px; cursor: pointer;
+    transition: background 0.2s, color 0.2s; color: #64748b;
+    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.3px;
+    border: none; background: none; text-transform: uppercase;
+    text-decoration: none;
+  }
+  .nav-item svg { width: 20px; height: 20px; }
+  .nav-item:hover { background: #f1f5f9; color: #6366f1; }
+  .nav-item.active { background: #ede9fe; color: #6366f1; }
+  .nav-item.active svg { stroke: #6366f1; }
+
+  /* Hamburger */
+  .hamburger {
+    display: none; background: none; border: none; cursor: pointer;
+    padding: 8px; border-radius: 8px; color: #64748b;
+    transition: background 0.2s;
+  }
+  .hamburger:hover { background: #f1f5f9; }
+  .hamburger svg { width: 24px; height: 24px; }
+
+  /* Mobile nav */
+  @media (max-width: 640px) {
+    .nav-items {
+      position: fixed; top: 64px; left: 0; right: 0;
+      background: white; flex-direction: column;
+      padding: 12px; gap: 4px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+      border-bottom: 1px solid #e2e8f0;
+      display: none;
+    }
+    .nav-items.open { display: flex; }
+    .nav-item { flex-direction: row; width: 100%; gap: 12px; font-size: 0.85rem; padding: 12px 16px; }
+    .hamburger { display: flex; }
+  }
+
+  /* Page content */
+  .content {
+    max-width: 960px; margin: 0 auto; padding: 48px 24px;
+    color: #475569;
+  }
+  .page-title { font-size: 2rem; font-weight: 800; color: #1e293b; margin-bottom: 12px; }
+  .page-subtitle { color: #64748b; font-size: 1.05rem; margin-bottom: 32px; }
+  .cards { display: grid; grid-template-columns: repeat(3,1fr); gap: 20px; }
+  .card { background: white; border-radius: 16px; padding: 24px; box-shadow: 0 1px 6px rgba(0,0,0,0.05); }
+  .card h3 { font-size: 1rem; color: #1e293b; margin-bottom: 8px; }
+  .card p { font-size: 0.9rem; color: #64748b; line-height: 1.6; }
+  @media (max-width: 600px) { .cards { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <div class="nav-logo">
+      <i data-lucide="zap"></i> NavForge
+    </div>
+    <button class="hamburger" id="hamburger" onclick="toggleNav()">
+      <i data-lucide="menu" id="hamburgerIcon"></i>
+    </button>
+    <div class="nav-items" id="navItems">
+      <button class="nav-item active" onclick="setActive(this)"><i data-lucide="home"></i>Home</button>
+      <button class="nav-item" onclick="setActive(this)"><i data-lucide="search"></i>Search</button>
+      <button class="nav-item" onclick="setActive(this)"><i data-lucide="message-square"></i>Messages</button>
+      <button class="nav-item" onclick="setActive(this)"><i data-lucide="bell"></i>Alerts</button>
+      <button class="nav-item" onclick="setActive(this)"><i data-lucide="user"></i>Profile</button>
+      <button class="nav-item" onclick="setActive(this)"><i data-lucide="settings"></i>Settings</button>
+    </div>
+  </div>
+</nav>
+
+<div class="content">
+  <div class="page-title">Icon Nav Bar</div>
+  <p class="page-subtitle">Click nav items to switch active state. Resize window for mobile hamburger menu.</p>
+  <div class="cards">
+    <div class="card"><h3>Lucide Icons</h3><p>Clean, consistent SVG icons via the Lucide library. Crisp at any size.</p></div>
+    <div class="card"><h3>Responsive Design</h3><p>Full nav on desktop. Collapsible hamburger menu on mobile screens.</p></div>
+    <div class="card"><h3>Active States</h3><p>Click any nav item to highlight it with a soft purple accent.</p></div>
+  </div>
+</div>
+
+<script>
+lucide.createIcons();
+
+function setActive(el) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+  // Close mobile nav after click
+  document.getElementById('navItems').classList.remove('open');
+}
+
+let navOpen = false;
+function toggleNav() {
+  navOpen = !navOpen;
+  document.getElementById('navItems').classList.toggle('open', navOpen);
+}
+</script>
+</body>
+</html>

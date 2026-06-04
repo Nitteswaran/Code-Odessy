@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ex94 — Status Indicators</title>
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    background: #f1f5f9;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 36px 20px;
+  }
+  h1 { font-size: 1.5rem; color: #1e293b; margin-bottom: 6px; }
+  p { color: #64748b; font-size: 0.85rem; margin-bottom: 30px; }
+  .dashboard { background: white; border-radius: 20px; padding: 28px; max-width: 600px; width: 100%; box-shadow: 0 4px 20px rgba(0,0,0,0.06); }
+
+  /* Overall status banner */
+  .overall-banner {
+    border-radius: 12px; padding: 16px 20px; margin-bottom: 24px;
+    display: flex; align-items: center; gap: 12px;
+    transition: background 0.3s, color 0.3s;
+  }
+  .banner-icon { font-size: 1.4rem; }
+  .banner-text { font-weight: 700; font-size: 1rem; }
+  .banner-sub { font-size: 0.8rem; opacity: 0.75; }
+  .banner-all-ok  { background: #dcfce7; color: #15803d; }
+  .banner-partial { background: #fef9c3; color: #92400e; }
+  .banner-major   { background: #fee2e2; color: #b91c1c; }
+
+  /* Service rows */
+  .service-row {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 16px; border-radius: 12px; cursor: pointer;
+    margin-bottom: 8px; border: 1px solid #f1f5f9;
+    transition: background 0.15s;
+  }
+  .service-row:hover { background: #f8fafc; }
+  .status-dot {
+    width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+    transition: background 0.3s;
+  }
+  .dot-online      { background: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,0.2); }
+  .dot-offline     { background: #ef4444; box-shadow: 0 0 0 3px rgba(239,68,68,0.2); }
+  .dot-degraded    { background: #f59e0b; box-shadow: 0 0 0 3px rgba(245,158,11,0.2); }
+  .dot-maintenance { background: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.2); }
+  .service-icon { color: #94a3b8; flex-shrink: 0; }
+  .service-icon svg { width: 18px; height: 18px; }
+  .service-name { flex: 1; font-size: 0.95rem; font-weight: 600; color: #1e293b; }
+  .status-badge {
+    font-size: 0.72rem; font-weight: 700; padding: 3px 10px;
+    border-radius: 20px; text-transform: uppercase; letter-spacing: 0.5px;
+    transition: background 0.3s, color 0.3s;
+  }
+  .badge-Online      { background: #dcfce7; color: #15803d; }
+  .badge-Offline     { background: #fee2e2; color: #b91c1c; }
+  .badge-Degraded    { background: #fef9c3; color: #92400e; }
+  .badge-Maintenance { background: #dbeafe; color: #1e40af; }
+
+  .hint { text-align: center; color: #94a3b8; font-size: 0.78rem; margin-top: 16px; }
+</style>
+</head>
+<body>
+<h1>🖥️ Status Dashboard</h1>
+<p>Click any service row to cycle its status through 4 states</p>
+
+<div class="dashboard">
+  <div class="overall-banner" id="overallBanner">
+    <div class="banner-icon" id="bannerIcon"></div>
+    <div>
+      <div class="banner-text" id="bannerText"></div>
+      <div class="banner-sub" id="bannerSub"></div>
+    </div>
+  </div>
+  <div id="servicesList"></div>
+  <div class="hint">Click a row to toggle status</div>
+</div>
+
+<script>
+const STATUSES = ['Online', 'Degraded', 'Maintenance', 'Offline'];
+
+const SERVICES = [
+  { name: 'API Server',      icon: 'server',    status: 0 },
+  { name: 'Database',        icon: 'database',  status: 0 },
+  { name: 'CDN / Storage',   icon: 'cloud',     status: 1 },
+  { name: 'Auth Service',    icon: 'lock',      status: 0 },
+  { name: 'Email Delivery',  icon: 'mail',      status: 2 },
+];
+
+function dotClass(s) { return 'dot-' + s.toLowerCase(); }
+function badgeClass(s) { return 'badge-' + s; }
+
+function updateOverall() {
+  const statuses = SERVICES.map(s => STATUSES[s.status]);
+  const hasOffline  = statuses.includes('Offline');
+  const hasDegraded = statuses.includes('Degraded');
+  const hasMaint    = statuses.includes('Maintenance');
+  const banner = document.getElementById('overallBanner');
+  const icon = document.getElementById('bannerIcon');
+  const text = document.getElementById('bannerText');
+  const sub  = document.getElementById('bannerSub');
+
+  if (hasOffline) {
+    banner.className = 'overall-banner banner-major';
+    icon.textContent = '🔴';
+    text.textContent = 'Major Outage';
+    sub.textContent = 'One or more services are offline';
+  } else if (hasDegraded || hasMaint) {
+    banner.className = 'overall-banner banner-partial';
+    icon.textContent = '🟡';
+    text.textContent = 'Partial Outage';
+    sub.textContent = 'Some services are experiencing issues';
+  } else {
+    banner.className = 'overall-banner banner-all-ok';
+    icon.textContent = '🟢';
+    text.textContent = 'All Systems Operational';
+    sub.textContent = 'Everything is running smoothly';
+  }
+}
+
+function renderServices() {
+  document.getElementById('servicesList').innerHTML = SERVICES.map((svc, i) => {
+    const status = STATUSES[svc.status];
+    return `
+      <div class="service-row" onclick="toggleStatus(${i})">
+        <div class="status-dot ${dotClass(status)}" id="dot-${i}"></div>
+        <div class="service-icon"><i data-lucide="${svc.icon}" id="icon-${i}"></i></div>
+        <div class="service-name">${svc.name}</div>
+        <div class="status-badge ${badgeClass(status)}" id="badge-${i}">${status}</div>
+      </div>
+    `;
+  }).join('');
+  lucide.createIcons();
+  updateOverall();
+}
+
+function toggleStatus(i) {
+  SERVICES[i].status = (SERVICES[i].status + 1) % STATUSES.length;
+  const status = STATUSES[SERVICES[i].status];
+  document.getElementById('dot-' + i).className = 'status-dot ' + dotClass(status);
+  const badge = document.getElementById('badge-' + i);
+  badge.className = 'status-badge ' + badgeClass(status);
+  badge.textContent = status;
+  updateOverall();
+}
+
+renderServices();
+</script>
+</body>
+</html>
